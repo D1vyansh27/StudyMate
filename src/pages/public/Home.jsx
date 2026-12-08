@@ -1,26 +1,261 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import Navbar from "../../components/common/Navbar";
 import Footer from "../../components/common/Footer";
 import { COLLEGES } from "../../data/colleges";
 import { removeStorageData } from "../../utils/localStorage";
 
+/* Poster designs: colourful cards, each with its own little illustration drawn in SVG. */
+const POSTERS = [
+  { tone: "sun", label: "QUIZ", big: "92%", sub: "Newton's Laws" },
+  { tone: "ink", label: "LIVE", big: "Meet", sub: "Physics 101" },
+  { tone: "plum", label: "NOTES", big: "Aa", sub: "Chapter 4" },
+  { tone: "sky", label: "GRADE", big: "A+", sub: "Lab report" },
+  { tone: "rose", label: "STREAK", big: "12", sub: "days in a row" },
+  { tone: "mint", label: "CODE", big: "8002", sub: "Join with a code" },
+  { tone: "lime", label: "CARDS", big: "24", sub: "flashcards due" },
+  { tone: "sand", label: "RANK", big: "#3", sub: "on the board" },
+  { tone: "teal", label: "FOCUS", big: "25m", sub: "study timer" },
+  { tone: "coral", label: "TODAY", big: "3", sub: "things due" },
+];
+
+const dots = (n, f) => Array.from({ length: n * n }, (_, k) => f(Math.floor(k / n), k % n, k));
+const ART = [
+  <g key="a0"><circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" strokeOpacity=".28" strokeWidth="10" /><circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" strokeWidth="10" strokeLinecap="round" strokeDasharray="196 214" transform="rotate(-90 50 50)" /></g>,
+  <g key="a1"><circle cx="50" cy="50" r="13" fill="currentColor" /><path d="M32 32a25 25 0 0 0 0 36M68 32a25 25 0 0 1 0 36M19 19a43 43 0 0 0 0 62M81 19a43 43 0 0 1 0 62" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeOpacity=".7" /></g>,
+  <g key="a2"><rect x="20" y="22" width="48" height="60" rx="6" fill="currentColor" fillOpacity=".3" transform="rotate(-10 44 52)" /><rect x="30" y="16" width="48" height="60" rx="6" fill="currentColor" /><path d="M40 32h28M40 44h28M40 56h16" stroke="#000" strokeOpacity=".3" strokeWidth="5" strokeLinecap="round" /></g>,
+  <g key="a3"><rect x="14" y="56" width="16" height="28" rx="4" fill="currentColor" fillOpacity=".5" /><rect x="38" y="40" width="16" height="44" rx="4" fill="currentColor" fillOpacity=".75" /><rect x="62" y="16" width="16" height="68" rx="4" fill="currentColor" /></g>,
+  <path key="a4" d="M52 8c4 18 22 26 22 48a24 24 0 0 1-48 0c0-12 6-18 12-26 2 8 6 10 8 10 0-14 2-20 6-32z" fill="currentColor" />,
+  <g key="a5">{dots(4, (r, c, k) => <circle key={k} cx={20 + c * 20} cy={20 + r * 20} r={(r + c) % 3 === 0 ? 7 : 4} fill="currentColor" fillOpacity={(r + c) % 3 === 0 ? 1 : 0.5} />)}</g>,
+  <g key="a6"><rect x="16" y="26" width="46" height="58" rx="7" fill="currentColor" fillOpacity=".4" transform="rotate(-12 39 55)" /><rect x="36" y="14" width="46" height="58" rx="7" fill="currentColor" transform="rotate(8 59 43)" /></g>,
+  <g key="a7"><rect x="10" y="50" width="24" height="34" rx="3" fill="currentColor" fillOpacity=".55" /><rect x="38" y="30" width="24" height="54" rx="3" fill="currentColor" /><rect x="66" y="60" width="24" height="24" rx="3" fill="currentColor" fillOpacity=".4" /><circle cx="50" cy="15" r="8" fill="currentColor" /></g>,
+  <g key="a8"><circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" strokeWidth="8" /><path d="M50 28v24l16 10" fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" /></g>,
+  <g key="a9"><rect x="14" y="20" width="72" height="64" rx="9" fill="currentColor" fillOpacity=".35" /><rect x="14" y="20" width="72" height="20" rx="9" fill="currentColor" />{dots(3, (r, c, k) => (c < 3 ? <circle key={k} cx={28 + c * 22} cy={54 + r * 10} r="3.6" fill="currentColor" /> : null))}</g>,
+];
+
+/* [poster, x%, y%, scale, rotX, rotY, rotZ, depth, blur] */
+const HERO_CARDS = [
+  [0, 9, 20, 0.95, 14, 22, -12, 40, 0],
+  [1, 24, 11, 0.62, 10, 16, 8, -60, 3],
+  [2, 80, 16, 0.9, 12, -24, 11, 50, 0],
+  [3, 92, 40, 0.6, 8, -18, -9, -80, 4],
+  [4, 5, 52, 0.62, 10, 20, 9, -70, 4],
+  [5, 14, 80, 0.92, 16, 18, 8, 50, 0],
+  [6, 36, 90, 0.55, 8, 10, -12, -90, 5],
+  [7, 64, 90, 0.58, 8, -10, 10, -90, 5],
+  [8, 86, 78, 0.9, 14, -20, -10, 55, 0],
+  [9, 63, 9, 0.56, 8, -12, -8, -90, 5],
+  [3, 50, 3, 0.5, 8, 0, 6, -110, 6],
+  [0, 49, 98, 0.5, 8, 0, -6, -110, 6],
+  [8, 30, 32, 0.42, 8, 12, 14, -120, 7],
+  [1, 72, 62, 0.42, 8, -12, -14, -120, 7],
+  [7, 40, 62, 0.4, 8, 14, -12, -120, 7],
+  [2, 58, 36, 0.4, 8, -10, 12, -120, 7],
+];
+
+const CAPTIONS = [
+  { k: "CLASSES", t: "Every class gets a code. Students join in one tap." },
+  { k: "LIVE", t: "Start a Meet beside any subject. Students get a pop-up." },
+  { k: "QUIZZES", t: "Build by hand or generate. Marking happens by itself." },
+  { k: "PROGRESS", t: "Rings, streaks and a leaderboard keep everyone going." },
+  { k: "GRADING", t: "Rubrics, late penalties and feedback, all in one place." },
+];
+
 const FEATURES = [
   { icon: "🏫", title: "Classes with join codes", text: "Create a class in seconds and share a code. Students join instantly." },
   { icon: "📹", title: "One-click live classes", text: "Start a Google Meet beside any subject. Students get a pop-up the moment you go live." },
-  { icon: "🧠", title: "Smart quizzes", text: "Generate MCQs from your material or build a quiz by hand. Marking is automatic." },
-  { icon: "📝", title: "Assignments and grading", text: "Collect work, give marks and feedback, and spot copied answers." },
-  { icon: "📌", title: "Notes that stick", text: "Teachers share class notes. Students keep a private notebook per class." },
-  { icon: "📈", title: "Progress you can see", text: "Animated progress rings and a live gradebook show who is keeping up." },
+  { icon: "🧠", title: "Smart quizzes", text: "Generate MCQs from your material or build a quiz by hand. Timed and auto-marked." },
+  { icon: "📝", title: "Assignments and grading", text: "Collect work, grade with rubrics, give feedback and spot copied answers." },
+  { icon: "📌", title: "Notes that stick", text: "Teachers share notes. Students keep a private notebook per class." },
+  { icon: "📈", title: "Progress you can see", text: "Animated rings, attendance and analytics show who is keeping up." },
 ];
 
 const STEPS = [
   { n: "01", title: "Choose your college", text: "Pick your university and enter its code." },
-  { n: "02", title: "Verify your email", text: "We send a one-time code so only real email addresses can join." },
+  { n: "02", title: "Verify your email", text: "A one-time code makes sure only real addresses join." },
   { n: "03", title: "Learn together", text: "Join classes, attend live sessions, take quizzes and track progress." },
 ];
 
+const WORDS = ["click", "count", "stick", "shine"];
+const GLYPHS = "abcdefghijklmnopqrstuvwxyz#%&";
+
+function Poster({ p, small }) {
+  const k = p % POSTERS.length;
+  const d = POSTERS[k];
+  return (
+    <div className={`poster tone-${d.tone}${small ? " poster-sm" : ""}`} aria-hidden="true">
+      <span className="poster-label">{d.label}</span>
+      <svg className="poster-art" viewBox="0 0 100 100">{ART[k]}</svg>
+      <b className="poster-big">{d.big}</b>
+      <span className="poster-sub">{d.sub}</span>
+    </div>
+  );
+}
+
+function ScrambleWord() {
+  const [st, setSt] = useState({ t: WORDS[0], n: WORDS[0].length });
+  const idx = useRef(0);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    let tick;
+    const run = () => {
+      idx.current = (idx.current + 1) % WORDS.length;
+      const target = WORDS[idx.current];
+      let frame = 0;
+      clearInterval(tick);
+      tick = setInterval(() => {
+        frame += 1;
+        const n = Math.min(target.length, Math.max(0, Math.floor((frame - 2) / 2)));
+        setSt({
+          t: target.split("").map((ch, k) => (k < n ? ch : GLYPHS[Math.floor(Math.random() * GLYPHS.length)])).join(""),
+          n,
+        });
+        if (n >= target.length) {
+          clearInterval(tick);
+          setSt({ t: target, n: target.length });
+        }
+      }, 55);
+    };
+    const every = setInterval(run, 2800);
+    return () => {
+      clearInterval(every);
+      clearInterval(tick);
+    };
+  }, []);
+
+  return (
+    <span className="scramble">
+      <span className="hl">{st.t[0]}</span>
+      {st.t.slice(1)}
+    </span>
+  );
+}
+
+/* Writes --p (0..1) on every [data-scrub] section. The value eases toward the scroll position,
+   so motion glides instead of jumping with every wheel tick. */
+function useScrub(rootRef) {
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    const secs = [...root.querySelectorAll("[data-scrub]")].map((el) => ({ el, cur: 0, target: 0 }));
+    let raf = 0;
+    const measure = () => {
+      const vh = window.innerHeight;
+      secs.forEach((s) => {
+        const r = s.el.getBoundingClientRect();
+        s.target = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - vh)));
+        if (s.el.dataset.caps) {
+          const n = Number(s.el.dataset.caps);
+          const from = Number(s.el.dataset.capfrom || 0);
+          const q = Math.max(0, (s.target - from) / (1 - from));
+          s.el.dataset.cap = String(Math.min(n - 1, Math.floor(q * n)));
+        }
+      });
+    };
+    const frame = () => {
+      raf = 0;
+      measure();
+      let moving = false;
+      secs.forEach((s) => {
+        const d = s.target - s.cur;
+        if (Math.abs(d) > 0.0004) {
+          s.cur += d * 0.14;
+          s.el.style.setProperty("--p", s.cur.toFixed(4));
+          moving = true;
+        } else if (s.cur !== s.target) {
+          s.cur = s.target;
+          s.el.style.setProperty("--p", s.cur.toFixed(4));
+        }
+      });
+      if (moving) raf = requestAnimationFrame(frame);
+    };
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+    kick();
+    window.addEventListener("scroll", kick, { passive: true });
+    window.addEventListener("resize", kick);
+    return () => {
+      window.removeEventListener("scroll", kick);
+      window.removeEventListener("resize", kick);
+      cancelAnimationFrame(raf);
+    };
+  }, [rootRef]);
+}
+
+/* Hover ripple: a soft wave passes through the cards near the pointer (they bend and blur), no rings. */
+function useRipple(rootRef) {
+  useEffect(() => {
+    const root = rootRef.current;
+    const stage = root && root.querySelector(".lh-stage");
+    if (!stage || window.matchMedia("(prefers-reduced-motion: reduce)").matches || window.matchMedia("(pointer: coarse)").matches) {
+      return undefined;
+    }
+    let last = { x: -999, y: -999, t: 0 };
+    const fog = document.createElement("div");
+    fog.className = "mouse-fog";
+    stage.appendChild(fog);
+    const pos = { x: 0, y: 0, tx: 0, ty: 0, on: 0, raf: 0 };
+    const glide = () => {
+      pos.x += (pos.tx - pos.x) * 0.12;
+      pos.y += (pos.ty - pos.y) * 0.12;
+      fog.style.transform = `translate(${pos.x}px, ${pos.y}px) translate(-50%, -50%)`;
+      fog.style.opacity = pos.on ? "1" : "0";
+      pos.raf = Math.abs(pos.tx - pos.x) + Math.abs(pos.ty - pos.y) > 0.5 ? requestAnimationFrame(glide) : 0;
+    };
+    const onLeave = () => { pos.on = 0; fog.style.opacity = "0"; };
+    const track = (e) => {
+      const r = stage.getBoundingClientRect();
+      if (!pos.on) { pos.x = e.clientX - r.left; pos.y = e.clientY - r.top; }
+      pos.on = 1;
+      pos.tx = e.clientX - r.left;
+      pos.ty = e.clientY - r.top;
+      if (!pos.raf) pos.raf = requestAnimationFrame(glide);
+    };
+    const onMove = (e) => {
+      track(e);
+      const now = performance.now();
+      if (now - last.t < 140 || Math.hypot(e.clientX - last.x, e.clientY - last.y) < 70) return;
+      last = { x: e.clientX, y: e.clientY, t: now };
+      stage.querySelectorAll(".fc-push").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        const dx = r.left + r.width / 2 - e.clientX;
+        const dy = r.top + r.height / 2 - e.clientY;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d > 560) return;
+        const push = (1 - d / 560) * 34;
+        const ux = dx / d;
+        const uy = dy / d;
+        const k = 1 - d / 560;
+        const f = (kk) =>
+          `blur(${kk * 5}px) drop-shadow(${kk * 9}px 0 0 rgba(0,190,255,${kk * 0.7})) drop-shadow(${-kk * 9}px 0 0 rgba(255,70,40,${kk * 0.7}))`;
+        el.animate(
+          [
+            { transform: "translate(0,0) skewX(0deg) scale(1)", filter: f(0) },
+            { transform: `translate(${ux * k * 34}px, ${uy * k * 34}px) skewX(${k * 8}deg) scale(${1 + k * 0.08})`, filter: f(k), offset: 0.3 },
+            { transform: `translate(${-ux * k * 9}px, ${-uy * k * 9}px) skewX(${-k * 3}deg) scale(1)`, filter: f(k * 0.35), offset: 0.65 },
+            { transform: "translate(0,0) skewX(0deg) scale(1)", filter: f(0) },
+          ],
+          { duration: 1400, delay: d * 0.9, easing: "ease-in-out" }
+        );
+      });
+    };
+    stage.addEventListener("pointermove", onMove);
+    stage.addEventListener("pointerleave", onLeave);
+    return () => {
+      stage.removeEventListener("pointermove", onMove);
+      stage.removeEventListener("pointerleave", onLeave);
+      cancelAnimationFrame(pos.raf);
+      fog.remove();
+    };
+  }, [rootRef]);
+}
+
 function Home() {
+  const rootRef = useRef(null);
+  useScrub(rootRef);
+  useRipple(rootRef);
+
   // Arriving on the welcome page starts a fresh sign-in, so the college step is asked again.
   useEffect(() => {
     removeStorageData("college");
@@ -29,52 +264,121 @@ function Home() {
   const names = [...COLLEGES, ...COLLEGES];
 
   return (
-    <div className="home-page pro-home">
-      <Navbar />
+    <div className="lh-page" ref={rootRef}>
+      <header className="pill-nav">
+        <Link to="/" className="pill-brand">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+          </svg>
+          StudyMate
+        </Link>
+        <nav aria-label="Main navigation">
+          <a href="#features" className="pill-link hide-sm">Features</a>
+          <a href="#how" className="pill-link hide-sm">How it works</a>
+          <Link to="/login" className="pill-link">Login</Link>
+          <Link to="/signup" className="pill-cta">Get started</Link>
+        </nav>
+      </header>
 
-      <main className="home-main">
-        <section className="pro-hero">
-          <div className="container pro-hero-grid">
-            <div className="pro-hero-copy">
-              <span className="pro-eyebrow">✦ Built for colleges · Students and teachers</span>
-              <h1>
-                The smarter classroom for <span className="pro-gradient">your whole college.</span>
-              </h1>
-              <p>
-                StudyMate brings classes, live sessions, quizzes, notes and progress tracking into one
-                clean workspace, so teachers teach more and students stay on track.
-              </p>
-
-              <div className="pro-cta">
-                <Link to="/signup" className="btn btn-primary">Get started</Link>
-                <Link to="/login" className="btn btn-outline">Login</Link>
-              </div>
-
-              <p className="pro-trust">{COLLEGES.length} universities supported</p>
+      <main>
+        {/* 1 · Hero: cards converge into a ring as you scroll */}
+        <section className="lh-hero" data-scrub data-caps="5" data-capfrom="0.42">
+          <div className="lh-stage">
+            <div className="lh-cards" aria-hidden="true">
+              {HERO_CARDS.map(([p, x, y, s, rx, ry, rz, z, blur], i) => (
+                <div
+                  key={i}
+                  className={`fc${blur >= 3 ? " fringe" : ""}`}
+                  style={{
+                    left: `${x}%`, top: `${y}%`,
+                    "--s": s, "--rx": rx, "--ry": ry, "--rz": rz, "--z": z, "--blur": blur,
+                    "--cx": 50 - x, "--cy": 50 - y, "--spin": i % 2 ? 40 : -40,
+                  }}
+                >
+                  <div className="fc-push">
+                    <div
+                      className="fc-float"
+                      style={{
+                        "--dur": `${10 + ((i * 37) % 8)}s`,
+                        "--delay": `${-((i * 53) % 13)}s`,
+                        "--amp": 12 + ((i * 7) % 20),
+                        "--dir": i % 2 ? "reverse" : "normal",
+                      }}
+                    >
+                      <div
+                        className="fc-sway"
+                        style={{
+                          "--sdur": `${5 + ((i * 29) % 6)}s`,
+                          "--sdelay": `${-((i * 31) % 7)}s`,
+                          "--sx": 10 + ((i * 11) % 22),
+                          "--sy": 14 + ((i * 17) % 30),
+                        }}
+                      >
+                        <Poster p={p} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
 
-            <div className="pro-mock" aria-hidden="true">
-              <div className="mock-card mock-main">
-                <div className="mock-top">
-                  <strong>Physics 101</strong>
-                  <span className="pill pill-live">● LIVE</span>
-                </div>
-                <div className="mock-row"><span>Newton’s Laws Quiz</span><b>92%</b></div>
-                <div className="progress-bar"><div className="progress-fill" style={{ width: "92%" }} /></div>
-                <div className="mock-row"><span>Lab report</span><b>Graded</b></div>
-                <div className="progress-bar"><div className="progress-fill" style={{ width: "70%" }} /></div>
-                <div className="mock-row"><span>Chapter 1 notes</span><b>Shared</b></div>
-                <div className="progress-bar"><div className="progress-fill" style={{ width: "100%" }} /></div>
+            <div className="hr" aria-hidden="true">
+              <div className="hr-spin">
+                {Array.from({ length: 18 }, (_, i) => (
+                  <div className="hr-card" key={i} style={{ "--i": i }}>
+                    <div className="hr-face"><Poster p={i * 7 + (i >> 1)} small /></div>
+                    <div className="hr-back" />
+                  </div>
+                ))}
               </div>
-              <div className="mock-card mock-ring">
-                <svg width="86" height="86" viewBox="0 0 100 100">
-                  <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.25)" strokeWidth="9" />
-                  <circle cx="50" cy="50" r="42" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" strokeDasharray="264" strokeDashoffset="66" transform="rotate(-90 50 50)" />
-                  <text x="50" y="57" textAnchor="middle" fill="#fff" fontSize="22" fontWeight="700">75%</text>
-                </svg>
-                <span>Work done</span>
+            </div>
+
+            <h1 className="lh-title">
+              <span className="sr-only">Make class click.</span>
+              <span className="lh-left" aria-hidden="true">Make class</span>
+              <span className="lh-right" aria-hidden="true"><ScrambleWord /></span>
+            </h1>
+
+            <div className="lh-note n1">{CAPTIONS[0].t}</div>
+            <div className="lh-note n2">{CAPTIONS[1].t}</div>
+            <div className="lh-note n3">{CAPTIONS[2].t}</div>
+
+            <p className="hr-kicker">EVERYTHING ORBITS THE CLASS</p>
+            <div className="ring-caps">
+              {CAPTIONS.map((c, i) => (
+                <p className="ring-cap" data-i={i} key={c.k}>
+                  <b>{c.k}</b>
+                  {c.t}
+                </p>
+              ))}
+            </div>
+
+            <div className="lh-cta">
+              <Link to="/signup" className="btn btn-primary">Get started →</Link>
+              <Link to="/login" className="btn btn-outline">Login</Link>
+            </div>
+            <span className="lh-scroll" aria-hidden="true">Scroll ↓</span>
+          </div>
+        </section>
+
+        {/* 3 · Tilted grid that flattens */}
+        <section className="grid-sec" data-scrub>
+          <div className="grid-stage">
+            <div className="plane-wrap" aria-hidden="true">
+              <div className="plane">
+                {Array.from({ length: 20 }, (_, i) => (
+                  <Poster p={(i * 3 + Math.floor(i / 5)) % POSTERS.length} key={i} small />
+                ))}
               </div>
-              <div className="mock-card mock-join">📹 Join live class</div>
+            </div>
+            <div className="grid-text">
+              <p className="ring-kicker">START WITH THE GOOD PART</p>
+              <h2>Start with the good part</h2>
+              <p>
+                No setup, no spreadsheets. Pick your college, verify your email and you are in.
+              </p>
+              <Link to="/signup" className="btn btn-primary">Create your account</Link>
             </div>
           </div>
         </section>
@@ -87,14 +391,14 @@ function Home() {
           </div>
         </section>
 
-        <section className="pro-section">
+        <section className="lh-block" id="features">
           <div className="container">
-            <p className="pro-kicker">EVERYTHING IN ONE PLACE</p>
-            <h2 className="pro-title">Tools your classroom actually needs</h2>
-            <div className="pro-grid">
+            <p className="ring-kicker">EVERYTHING IN ONE PLACE</p>
+            <h2 className="lh-h2">Tools your classroom actually needs</h2>
+            <div className="lh-feats">
               {FEATURES.map((f) => (
-                <article className="pro-card" key={f.title}>
-                  <span className="pro-icon">{f.icon}</span>
+                <article className="lh-feat" key={f.title}>
+                  <span className="lh-feat-i">{f.icon}</span>
                   <h3>{f.title}</h3>
                   <p>{f.text}</p>
                 </article>
@@ -103,42 +407,19 @@ function Home() {
           </div>
         </section>
 
-        <section className="pro-section pro-alt">
+        <section className="lh-block" id="how">
           <div className="container">
-            <p className="pro-kicker">HOW IT WORKS</p>
-            <h2 className="pro-title">Up and running in three steps</h2>
-            <div className="pro-steps">
+            <p className="ring-kicker">HOW IT WORKS</p>
+            <h2 className="lh-h2">Up and running in three steps</h2>
+            <div className="lh-steps">
               {STEPS.map((s) => (
-                <div className="pro-step" key={s.n}>
-                  <span className="pro-step-n">{s.n}</span>
+                <div className="lh-step" key={s.n}>
+                  <span>{s.n}</span>
                   <h3>{s.title}</h3>
                   <p>{s.text}</p>
                 </div>
               ))}
             </div>
-          </div>
-        </section>
-
-        <section className="pro-section">
-          <div className="container pro-two">
-            <article className="pro-card">
-              <h3>🎒 For students</h3>
-              <ul>
-                <li>Join classes with a code</li>
-                <li>Attend live classes from a pop-up</li>
-                <li>Attempt quizzes and see scores instantly</li>
-                <li>Keep private notes and track progress</li>
-              </ul>
-            </article>
-            <article className="pro-card">
-              <h3>🎓 For teachers</h3>
-              <ul>
-                <li>Create classes and share the class code</li>
-                <li>Start live classes in one click</li>
-                <li>Build quizzes by hand or generate them</li>
-                <li>Grade work and view every student’s progress</li>
-              </ul>
-            </article>
           </div>
         </section>
 

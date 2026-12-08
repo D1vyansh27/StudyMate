@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import Ring from "../../components/common/Ring";
 import { getStorageData, setStorageData } from "../../utils/localStorage";
 import { dayKey, streakFromDates } from "../../utils/gamification";
+import { GEMS, HOURS_PER_GEM, gemsEarned, formatHours } from "../../utils/gems";
+import Gem from "../../components/common/Gem";
+import GemReveal from "../../components/common/GemReveal";
+import { pushNotification } from "../../hooks/useNotifications";
 
 const MODES = { focus: { label: "Focus", minutes: 25 }, short: { label: "Short break", minutes: 5 }, long: { label: "Long break", minutes: 15 } };
 const GOAL = 60;
@@ -27,6 +31,8 @@ function StudyTimer() {
   const [running, setRunning] = useState(false);
   const [sessions, setSessions] = useState(() => getStorageData("studySessions", []));
   const [message, setMessage] = useState("");
+  const [unlocked, setUnlocked] = useState(null);
+  const [replay, setReplay] = useState(false);
 
   const mine = sessions.filter((s) => s.userId === user.id);
   const today = dayKey();
@@ -37,6 +43,24 @@ function StudyTimer() {
     const key = dayKey(d);
     return { label: d.toLocaleDateString(undefined, { weekday: "short" }), minutes: mine.filter((s) => s.date === key).reduce((n, s) => n + s.minutes, 0) };
   });
+  const totalMinutes = mine.reduce((n, s) => n + s.minutes, 0);
+  const earned = gemsEarned(totalMinutes);
+  const intoNext = totalMinutes % (HOURS_PER_GEM * 60);
+  const nextGem = GEMS[earned];
+
+  // Award any gems that have been earned but not yet shown (the first one is free).
+  useEffect(() => {
+    const given = getStorageData("gemsAwarded", {});
+    const have = given[user.id] || 0;
+    if (earned > have) {
+      setStorageData("gemsAwarded", { ...given, [user.id]: earned });
+      setReplay(false);
+      setUnlocked(earned - 1);
+      pushNotification({ toUserId: user.id, by: "system", text: `💎 You earned the ${GEMS[earned - 1].name}!` });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [earned]);
+
   const maxMinutes = Math.max(25, ...week.map((w) => w.minutes));
 
   const switchMode = (next) => { setMode(next); setSeconds(MODES[next].minutes * 60); setRunning(false); setMessage(""); };
@@ -76,6 +100,9 @@ function StudyTimer() {
           <h2>Pomodoro timer</h2>
           <p>Focus for 25 minutes, then rest. Finished focus sessions build your daily streak.</p>
         </div>
+        <button type="button" className="gem-chip" onClick={() => document.getElementById("gems")?.scrollIntoView({ behavior: "smooth" })}>
+          <Gem index={Math.max(0, earned - 1)} size={16} /> {earned} / {GEMS.length} gems
+        </button>
       </div>
 
       <div className="glass-card timer-card">
@@ -90,6 +117,36 @@ function StudyTimer() {
           <button type="button" className="btn btn-outline" onClick={() => switchMode(mode)}>Reset</button>
         </div>
         {message && <p className="class-message" role="status">{message}</p>}
+      </div>
+
+      <div className="gem-panel" id="gems">
+        <div className="gem-head">
+          <div>
+            <p className="gem-kicker">GEM COLLECTION</p>
+            <h3>{earned} of {GEMS.length} gems</h3>
+            <p className="gem-sub">Your first gem is free. Earn a new one for every {HOURS_PER_GEM} hours of focused study.</p>
+          </div>
+          <div className="gem-total"><strong>{formatHours(totalMinutes)}</strong><span>total focus time</span></div>
+        </div>
+
+        {nextGem ? (
+          <div className="gem-next">
+            <div className="gem-next-top"><span>Next: {nextGem.name}</span><span>{formatHours(intoNext)} / {HOURS_PER_GEM}h</span></div>
+            <div className="gem-bar"><div style={{ width: `${(intoNext / (HOURS_PER_GEM * 60)) * 100}%` }} /></div>
+          </div>
+        ) : (
+          <p className="gem-sub">You have the whole collection. Legend!</p>
+        )}
+
+        <div className="gem-grid">
+          {GEMS.map((g, i) => (
+            <div key={g.id} className={`gem-item ${i < earned ? "gem-got" : ""}`} style={{ "--lab": `hsl(${g.hues[0]} 90% 75%)` }} onClick={i < earned ? () => { setReplay(true); setUnlocked(i); } : undefined} title={i < earned ? "Tap to open again" : undefined}>
+              <Gem index={i} locked={i >= earned} />
+              <span className="gem-name">{g.name.replace(" Gem", "").toUpperCase()} GEM</span>
+              <small>{i < earned ? (i === 0 ? "Free gift" : "Unlocked") : `${i * HOURS_PER_GEM}h of study`}</small>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="class-grid">
@@ -115,6 +172,8 @@ function StudyTimer() {
           </div>
         </div>
       </div>
+
+      {unlocked !== null && <GemReveal index={unlocked} replay={replay} onClose={() => setUnlocked(null)} />}
     </section>
   );
 }
