@@ -93,7 +93,7 @@ function Questions() {
       </div>
 
       {materials.length === 0 ? (
-        <EmptyState message="Save study material first to generate questions." />
+        <EmptyState message="Practice questions are made from your notes. Save some study material first." action={{ to: "/student/material", label: "Add study material" }} />
       ) : (
         <section className="add-section">
           <div className="question-settings-grid">

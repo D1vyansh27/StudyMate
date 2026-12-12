@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import Footer from "../../components/common/Footer";
 import { COLLEGES } from "../../data/colleges";
 import { removeStorageData } from "../../utils/localStorage";
+import useSmoothScroll from "../../hooks/useSmoothScroll";
+import useOrbitGrid, { ORBIT_CARDS } from "../../hooks/useOrbitGrid";
+import Preloader from "../../components/public/Preloader";
 
 /* Poster designs: colourful cards, each with its own little illustration drawn in SVG. */
 const POSTERS = [
@@ -75,7 +78,7 @@ const STEPS = [
   { n: "03", title: "Learn together", text: "Join classes, attend live sessions, take quizzes and track progress." },
 ];
 
-const WORDS = ["click", "count", "stick", "shine"];
+const WORDS = ["click", "count", "matter", "shine"];
 const GLYPHS = "abcdefghijklmnopqrstuvwxyz#%&";
 
 function Poster({ p, small }) {
@@ -159,7 +162,7 @@ function useScrub(rootRef) {
       secs.forEach((s) => {
         const d = s.target - s.cur;
         if (Math.abs(d) > 0.0004) {
-          s.cur += d * 0.14;
+          s.cur += d * 0.28;
           s.el.style.setProperty("--p", s.cur.toFixed(4));
           moving = true;
         } else if (s.cur !== s.target) {
@@ -183,7 +186,8 @@ function useScrub(rootRef) {
   }, [rootRef]);
 }
 
-/* Hover ripple: a soft wave passes through the cards near the pointer (they bend and blur), no rings. */
+/* Cursor clearing: hero cards are pushed out of a circle around the pointer and stay out while it is there,
+   leaving an empty space. Springs give a little overshoot; fast-moving cards smear with a colour fringe. */
 function useRipple(rootRef) {
   useEffect(() => {
     const root = rootRef.current;
@@ -191,62 +195,78 @@ function useRipple(rootRef) {
     if (!stage || window.matchMedia("(prefers-reduced-motion: reduce)").matches || window.matchMedia("(pointer: coarse)").matches) {
       return undefined;
     }
-    let last = { x: -999, y: -999, t: 0 };
-    const fog = document.createElement("div");
-    fog.className = "mouse-fog";
-    stage.appendChild(fog);
-    const pos = { x: 0, y: 0, tx: 0, ty: 0, on: 0, raf: 0 };
-    const glide = () => {
-      pos.x += (pos.tx - pos.x) * 0.12;
-      pos.y += (pos.ty - pos.y) * 0.12;
-      fog.style.transform = `translate(${pos.x}px, ${pos.y}px) translate(-50%, -50%)`;
-      fog.style.opacity = pos.on ? "1" : "0";
-      pos.raf = Math.abs(pos.tx - pos.x) + Math.abs(pos.ty - pos.y) > 0.5 ? requestAnimationFrame(glide) : 0;
+    const items = [...stage.querySelectorAll(".fc")].map((fc) => ({
+      fc, el: fc.querySelector(".fc-push"), x: 0, y: 0, vx: 0, vy: 0, blurOn: false,
+    }));
+    const m = { x: 0, y: 0, tx: 0, ty: 0, cx: -1, cy: -1, on: false, seen: false };
+    let raf = 0;
+
+    const frame = () => {
+      raf = 0;
+      if (m.on) {
+        m.x += (m.tx - m.x) * 0.25;
+        m.y += (m.ty - m.y) * 0.25;
+      }
+      const R = Math.min(330, window.innerWidth * 0.24);
+      let moving = false;
+      for (const it of items) {
+        let gx = 0;
+        let gy = 0;
+        if (m.on) {
+          const r = it.fc.getBoundingClientRect();
+          const dx = r.left + r.width / 2 - m.x;
+          const dy = r.top + r.height / 2 - m.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const reach = R + Math.min(r.width, r.height) * 0.45;
+          if (d < reach) {
+            const k = (reach - d) / reach;
+            const amount = (reach - d) * (0.55 + 0.45 * k);
+            gx = (dx / d) * amount;
+            gy = (dy / d) * amount;
+          }
+        }
+        it.vx = (it.vx + (gx - it.x) * 0.075) * 0.8;
+        it.vy = (it.vy + (gy - it.y) * 0.075) * 0.8;
+        it.x += it.vx;
+        it.y += it.vy;
+        const speed = Math.hypot(it.vx, it.vy);
+        if (speed > 0.05 || Math.abs(gx - it.x) + Math.abs(gy - it.y) > 0.3) moving = true;
+        const tilt = Math.max(-14, Math.min(14, it.vx * 0.9));
+        it.el.style.transform = `translate3d(${it.x.toFixed(1)}px, ${it.y.toFixed(1)}px, 0) rotate(${tilt.toFixed(2)}deg)`;
+        const sm = Math.min(speed * 0.35, 7);
+        if (sm > 0.4) {
+          const ux = (it.vx / (speed || 1)) * sm * 1.4;
+          const uy = (it.vy / (speed || 1)) * sm * 1.4;
+          it.el.style.filter = `blur(${(sm * 0.6).toFixed(2)}px) drop-shadow(${ux.toFixed(1)}px ${uy.toFixed(1)}px 0 rgba(0,190,255,.45)) drop-shadow(${(-ux).toFixed(1)}px ${(-uy).toFixed(1)}px 0 rgba(255,70,40,.45))`;
+          it.blurOn = true;
+        } else if (it.blurOn) {
+          it.el.style.filter = "";
+          it.blurOn = false;
+        }
+      }
+      if (moving || (m.on && Math.abs(m.tx - m.x) + Math.abs(m.ty - m.y) > 0.5)) raf = requestAnimationFrame(frame);
     };
-    const onLeave = () => { pos.on = 0; fog.style.opacity = "0"; };
-    const track = (e) => {
-      const r = stage.getBoundingClientRect();
-      if (!pos.on) { pos.x = e.clientX - r.left; pos.y = e.clientY - r.top; }
-      pos.on = 1;
-      pos.tx = e.clientX - r.left;
-      pos.ty = e.clientY - r.top;
-      if (!pos.raf) pos.raf = requestAnimationFrame(glide);
-    };
+    const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
     const onMove = (e) => {
-      track(e);
-      const now = performance.now();
-      if (now - last.t < 140 || Math.hypot(e.clientX - last.x, e.clientY - last.y) < 70) return;
-      last = { x: e.clientX, y: e.clientY, t: now };
-      stage.querySelectorAll(".fc-push").forEach((el) => {
-        const r = el.getBoundingClientRect();
-        const dx = r.left + r.width / 2 - e.clientX;
-        const dy = r.top + r.height / 2 - e.clientY;
-        const d = Math.hypot(dx, dy) || 1;
-        if (d > 560) return;
-        const push = (1 - d / 560) * 34;
-        const ux = dx / d;
-        const uy = dy / d;
-        const k = 1 - d / 560;
-        const f = (kk) =>
-          `blur(${kk * 5}px) drop-shadow(${kk * 9}px 0 0 rgba(0,190,255,${kk * 0.7})) drop-shadow(${-kk * 9}px 0 0 rgba(255,70,40,${kk * 0.7}))`;
-        el.animate(
-          [
-            { transform: "translate(0,0) skewX(0deg) scale(1)", filter: f(0) },
-            { transform: `translate(${ux * k * 34}px, ${uy * k * 34}px) skewX(${k * 8}deg) scale(${1 + k * 0.08})`, filter: f(k), offset: 0.3 },
-            { transform: `translate(${-ux * k * 9}px, ${-uy * k * 9}px) skewX(${-k * 3}deg) scale(1)`, filter: f(k * 0.35), offset: 0.65 },
-            { transform: "translate(0,0) skewX(0deg) scale(1)", filter: f(0) },
-          ],
-          { duration: 1400, delay: d * 0.9, easing: "ease-in-out" }
-        );
-      });
+      if (!m.seen) { m.x = e.clientX; m.y = e.clientY; m.seen = true; }
+      m.tx = e.clientX;
+      m.ty = e.clientY;
+      m.on = true;
+      wake();
     };
+    const onLeave = () => { m.on = false; m.seen = false; wake(); };
+    const onScroll = () => { if (m.on) wake(); };
+
     stage.addEventListener("pointermove", onMove);
     stage.addEventListener("pointerleave", onLeave);
+    window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       stage.removeEventListener("pointermove", onMove);
       stage.removeEventListener("pointerleave", onLeave);
-      cancelAnimationFrame(pos.raf);
-      fog.remove();
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(raf);
+      items.forEach((it) => { it.el.style.transform = ""; it.el.style.filter = ""; });
     };
   }, [rootRef]);
 }
@@ -255,6 +275,8 @@ function Home() {
   const rootRef = useRef(null);
   useScrub(rootRef);
   useRipple(rootRef);
+  useSmoothScroll({ lerp: 0.1 });
+  useOrbitGrid(rootRef);
 
   // Arriving on the welcome page starts a fresh sign-in, so the college step is asked again.
   useEffect(() => {
@@ -265,6 +287,7 @@ function Home() {
 
   return (
     <div className="lh-page" ref={rootRef}>
+      <Preloader />
       <header className="pill-nav">
         <Link to="/" className="pill-brand">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -283,7 +306,7 @@ function Home() {
 
       <main>
         {/* 1 · Hero: cards converge into a ring as you scroll */}
-        <section className="lh-hero" data-scrub data-caps="5" data-capfrom="0.42">
+        <section className="lh-hero" data-scrub>
           <div className="lh-stage">
             <div className="lh-cards" aria-hidden="true">
               {HERO_CARDS.map(([p, x, y, s, rx, ry, rz, z, blur], i) => (
@@ -323,20 +346,19 @@ function Home() {
               ))}
             </div>
 
-            <div className="hr" aria-hidden="true">
-              <div className="hr-spin">
-                {Array.from({ length: 18 }, (_, i) => (
-                  <div className="hr-card" key={i} style={{ "--i": i }}>
-                    <div className="hr-face"><Poster p={i * 7 + (i >> 1)} small /></div>
-                    <div className="hr-back" />
-                  </div>
-                ))}
-              </div>
+            {/* Cards that burst into a ring and then fly into the grid (moved by useOrbitGrid) */}
+            <div className="og" aria-hidden="true">
+              {Array.from({ length: ORBIT_CARDS }, (_, i) => (
+                <div className="og-card" key={i}>
+                  <div className="og-face"><Poster p={(i * 3 + Math.floor(i / 5)) % POSTERS.length} small /></div>
+                  <div className="og-back"><Poster p={(i * 7 + 4) % POSTERS.length} small /></div>
+                </div>
+              ))}
             </div>
 
             <h1 className="lh-title">
-              <span className="sr-only">Make class click.</span>
-              <span className="lh-left" aria-hidden="true">Make class</span>
+              <span className="sr-only">Make every class click.</span>
+              <span className="lh-left" aria-hidden="true">Make every class</span>
               <span className="lh-right" aria-hidden="true"><ScrambleWord /></span>
             </h1>
 
@@ -359,20 +381,8 @@ function Home() {
               <Link to="/login" className="btn btn-outline">Login</Link>
             </div>
             <span className="lh-scroll" aria-hidden="true">Scroll ↓</span>
-          </div>
-        </section>
 
-        {/* 3 · Tilted grid that flattens */}
-        <section className="grid-sec" data-scrub>
-          <div className="grid-stage">
-            <div className="plane-wrap" aria-hidden="true">
-              <div className="plane">
-                {Array.from({ length: 20 }, (_, i) => (
-                  <Poster p={(i * 3 + Math.floor(i / 5)) % POSTERS.length} key={i} small />
-                ))}
-              </div>
-            </div>
-            <div className="grid-text">
+            <div className="grid-text og-text">
               <p className="ring-kicker">START WITH THE GOOD PART</p>
               <h2>Start with the good part</h2>
               <p>

@@ -1,0 +1,7 @@
+target/
+.idea/
+*.iml
+.env
+
+# Your local MySQL password lives here, never on GitHub
+config/

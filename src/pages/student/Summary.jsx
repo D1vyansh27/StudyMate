@@ -66,7 +66,7 @@ function Summary() {
       </div>
 
       {materials.length === 0 ? (
-        <EmptyState message="Save study material first to generate a summary." />
+        <EmptyState message="Summaries are made from your notes. Save some study material first." action={{ to: "/student/material", label: "Add study material" }} />
       ) : (
         <section className="add-section">
           <div className="form-field">

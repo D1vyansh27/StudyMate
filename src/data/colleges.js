@@ -22,9 +22,20 @@ const SKYLINE =
 
 // Layers, top to bottom: dark overlay, the photo, a skyline, a colour gradient.
 // If the photo file is missing, the skyline and gradient still look good.
-export const collegeBackground = (college) => ({
-  backgroundImage: `linear-gradient(rgba(14,8,28,.42), rgba(14,8,28,.78)), url(${college.image}), ${SKYLINE}, linear-gradient(135deg, ${college.accent}, ${college.accent2})`,
-  backgroundSize: "cover, cover, 100% auto, cover",
-  backgroundPosition: "center, center, bottom, center",
-  backgroundRepeat: "no-repeat",
-});
+// Shown on the college picker before a college is chosen, so it looks like the login page.
+export const NEUTRAL_BACKGROUND = { image: "", accent: "#ffffff", accent2: "#dfe5f3" };
+
+export const collegeBackground = (college, { light = false } = {}) => {
+  const hasPhoto = Boolean(college.image);
+  return {
+    backgroundImage: [
+      light ? "linear-gradient(rgba(246,248,252,.74), rgba(246,248,252,.92))" : "linear-gradient(rgba(14,8,28,.42), rgba(14,8,28,.78))",
+      hasPhoto ? `url(${college.image})` : null,
+      SKYLINE,
+      `linear-gradient(135deg, ${college.accent}, ${college.accent2})`,
+    ].filter(Boolean).join(", "),
+    backgroundSize: hasPhoto ? "cover, cover, 100% auto, cover" : "cover, 100% auto, cover",
+    backgroundPosition: hasPhoto ? "center, center, bottom, center" : "center, bottom, center",
+    backgroundRepeat: "no-repeat",
+  };
+};

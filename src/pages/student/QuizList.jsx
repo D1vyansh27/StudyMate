@@ -18,7 +18,7 @@ function QuizList() {
       </div>
 
       {quizzes.length === 0 ? (
-        <EmptyState message="No quizzes available yet. Your teachers will create them soon." />
+        <EmptyState message="No quizzes yet. They appear here when a teacher in your classes publishes one." action={{ to: "/student/classes", label: "Go to classes" }} />
       ) : (
         <div className="quiz-grid student-quiz-grid">
           {quizzes.map((quiz) => (

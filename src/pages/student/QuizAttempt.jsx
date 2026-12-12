@@ -52,10 +52,34 @@ function QuizAttempt() {
     return () => document.removeEventListener("visibilitychange", onHide);
   }, [submitted]);
 
+  const [current, setCurrent] = useState(0);
+  const total = shuffled.length;
+
+  // Keys 1-4 (or A-D) pick an option, arrow keys move between questions.
+  useEffect(() => {
+    if (!quiz || submitted) return undefined;
+    const onKey = (e) => {
+      if (e.target.closest && e.target.closest("textarea, input[type=text]")) return;
+      const q = shuffled[current];
+      if (!q) return;
+      const key = e.key.toLowerCase();
+      const idx = "1234".includes(key) && key !== "" ? Number(key) - 1 : "abcd".indexOf(key);
+      if (idx >= 0 && idx < q.options.length) {
+        setSelectedAnswers((prev) => ({ ...prev, [q.id]: q.options[idx] }));
+      } else if (e.key === "ArrowRight") {
+        setCurrent((c) => Math.min(total - 1, c + 1));
+      } else if (e.key === "ArrowLeft") {
+        setCurrent((c) => Math.max(0, c - 1));
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [quiz, submitted, shuffled, current, total]);
+
   if (!quiz) {
     return (
       <section className="student-page">
-        <EmptyState message="Quiz not found. It may have been removed or the link is incorrect." />
+        <EmptyState message="This quiz no longer exists or the link is wrong." />
 
         <Link to="/student/quiz-list" className="btn btn-primary">
           Back to Quizzes
@@ -77,10 +101,7 @@ function QuizAttempt() {
 
   const handleSubmit = (force = false) => {
     if (submitted) return;
-    if (!force && Object.keys(selectedAnswers).length !== quiz.questions.length) {
-      alert("Please answer all questions before submitting.");
-      return;
-    }
+    if (!force && Object.keys(selectedAnswers).length !== quiz.questions.length) return;
 
     let correctCount = 0;
 
@@ -118,105 +139,103 @@ function QuizAttempt() {
 
   submitRef.current = handleSubmit;
 
-  const isAllAnswered =
-    Object.keys(selectedAnswers).length === quiz.questions.length;
+  const answeredCount = Object.keys(selectedAnswers).length;
+  const isAllAnswered = answeredCount === quiz.questions.length;
+  const question = shuffled[current];
+  const selectedOption = question ? selectedAnswers[question.id] : undefined;
+  const isLast = current === total - 1;
+  const ringFraction = limit ? secondsLeft / (limit * 60) : 0;
+  const clock = `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`;
+
+  const choose = (option) => {
+    handleOptionSelect(question.id, option);
+  };
 
   return (
-    <section className="student-page">
-      <Link to="/student/quiz-list" className="text-link">
-        ← Back to Quizzes
-      </Link>
-
-      <div className="page-heading quiz-attempt-heading">
-        <div>
-          <p className="page-eyebrow">QUIZ ATTEMPT</p>
+    <section className="student-page qz">
+      <header className="qz-top">
+        <Link to="/student/quiz-list" className="qz-exit">Leave quiz</Link>
+        <div className="qz-title">
           <h2>{quiz.title}</h2>
-          <p>
-            {quiz.subjectName} · {quiz.topicName} · {quiz.difficulty}
-          </p>
+          <p>{[quiz.subjectName, quiz.topicName, quiz.difficulty].filter(Boolean).join(" · ")}</p>
         </div>
-
-        <strong className="quiz-question-count">
-          {quiz.questions.length} Questions
-        </strong>
-
         {limit > 0 && (
-          <strong className={`quiz-timer ${secondsLeft <= 30 ? "quiz-timer-low" : ""}`} role="timer">
-            ⏱ {String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:{String(secondsLeft % 60).padStart(2, "0")}
-          </strong>
+          <div className={secondsLeft <= 30 ? "qz-timer qz-timer-low" : "qz-timer"} role="timer" aria-label={`${clock} left`}>
+            <svg viewBox="0 0 44 44" aria-hidden="true">
+              <circle cx="22" cy="22" r="19" className="qz-timer-track" />
+              <circle cx="22" cy="22" r="19" className="qz-timer-fill" style={{ strokeDashoffset: 119.4 * (1 - ringFraction) }} />
+            </svg>
+            <span>{clock}</span>
+          </div>
         )}
-      </div>
+      </header>
+
+      <nav className="qz-strip" aria-label="Questions">
+        {shuffled.map((q, i) => (
+          <button
+            key={q.id}
+            type="button"
+            className={["qz-dot", i === current && "qz-dot-current", selectedAnswers[q.id] && "qz-dot-done"].filter(Boolean).join(" ")}
+            aria-label={`Question ${i + 1}${selectedAnswers[q.id] ? ", answered" : ""}`}
+            aria-current={i === current ? "step" : undefined}
+            onClick={() => setCurrent(i)}
+          />
+        ))}
+      </nav>
 
       {warnings > 0 && !submitted && (
         <p className="form-error quiz-warning" role="alert">
-          ⚠ You left this tab {warnings} time(s). Your teacher can see this.
+          You left this tab {warnings} time{warnings === 1 ? "" : "s"}. Your teacher can see this.
         </p>
       )}
 
-      <section className="quiz-attempt-list">
-        {shuffled.map((question, index) => {
-          const selectedOption = selectedAnswers[question.id];
+      {question && (
+        <article className="qz-card" key={question.id}>
+          <p className="qz-count">Question {current + 1} of {total}</p>
+          <h3 className="qz-question">{question.question}</h3>
 
-          return (
-            <article className="attempt-question-card" key={question.id}>
-              <h3>
-                {index + 1}. {question.question}
-              </h3>
-
-              <div className="attempt-options">
-                {question.options.map((option, optionIndex) => {
-                  const optionLetter = String.fromCharCode(65 + optionIndex);
-
-                  const isSelected = selectedOption === option;
-
-                  return (
-                    <label
-                      key={`${question.id}-${optionIndex}`}
-                      className={`attempt-option ${
-                        isSelected ? "attempt-option-selected" : ""
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name={`question-${question.id}`}
-                        value={option}
-                        checked={isSelected}
-                        onChange={() =>
-                          handleOptionSelect(question.id, option)
-                        }
-                        disabled={submitted}
-                        className="sr-only"
-                      />
-
-                      <span className="option-letter">{optionLetter}.</span>
-                      <span className="option-text">{option}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </article>
-          );
-        })}
-      </section>
+          <div className="qz-options" role="radiogroup" aria-label="Answers">
+            {question.options.map((option, optionIndex) => {
+              const isSelected = selectedOption === option;
+              return (
+                <label key={`${question.id}-${optionIndex}`} className={isSelected ? "qz-option qz-option-on" : "qz-option"}>
+                  <input
+                    type="radio"
+                    name={`question-${question.id}`}
+                    value={option}
+                    checked={isSelected}
+                    onChange={() => choose(option)}
+                    disabled={submitted}
+                    className="sr-only"
+                  />
+                  <kbd className="qz-key">{optionIndex + 1}</kbd>
+                  <span className="qz-option-text">{option}</span>
+                </label>
+              );
+            })}
+          </div>
+        </article>
+      )}
 
       {!submitted && (
-        <div className="quiz-submit-row">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => handleSubmit(false)}
-            disabled={!isAllAnswered}
-          >
-            Submit Quiz
+        <footer className="qz-nav">
+          <button type="button" className="btn btn-outline" onClick={() => setCurrent((c) => Math.max(0, c - 1))} disabled={current === 0}>
+            Previous
           </button>
-
-          {!isAllAnswered && (
-            <p className="small-muted-text">
-              Answer all questions before submitting.
-            </p>
+          <p className="qz-answered">{answeredCount} of {total} answered</p>
+          {isLast || isAllAnswered ? (
+            <button type="button" className="btn btn-primary" onClick={() => handleSubmit(false)} disabled={!isAllAnswered}>
+              Submit quiz
+            </button>
+          ) : (
+            <button type="button" className="btn btn-primary" onClick={() => setCurrent((c) => Math.min(total - 1, c + 1))}>
+              Next question
+            </button>
           )}
-        </div>
+        </footer>
       )}
+      {!submitted && <p className="qz-hint">Tip: press 1–4 to answer and the arrow keys to move.</p>}
+      {submitted && <p className="qz-hint" role="status">Submitted. Opening your result…</p>}
     </section>
   );
 }

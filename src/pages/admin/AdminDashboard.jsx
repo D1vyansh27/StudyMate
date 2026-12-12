@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { COLLEGES } from "../../data/colleges";
 import { getStorageData, setStorageData } from "../../utils/localStorage";
 import { downloadCsv } from "../../utils/csv";
+import { remote } from "../../services/sync";
 
 function AdminDashboard() {
   const admin = getStorageData("currentUser", null);
@@ -30,8 +31,15 @@ function AdminDashboard() {
   const average = results.length ? Math.round(results.reduce((n, r) => n + r.percentage, 0) / results.length) : 0;
 
   const save = (next) => { setStorageData("users", next); setTick((n) => n + 1); };
-  const setStatus = (id, status) => save(users.map((u) => (u.id === id ? { ...u, status } : u)));
-  const remove = (id) => { if (window.confirm("Remove this account? This cannot be undone.")) save(users.filter((u) => u.id !== id)); };
+  const setStatus = (id, status) => {
+    save(users.map((u) => (u.id === id ? { ...u, status } : u)));
+    remote(`/api/admin/users/${id}`, { status }, "PATCH");
+  };
+  const remove = (id) => {
+    if (!window.confirm("Remove this account? This cannot be undone.")) return;
+    save(users.filter((u) => u.id !== id));
+    remote(`/api/admin/users/${id}`, undefined, "DELETE");
+  };
 
   const stats = [
     ["🎒", students, "Students"], ["🎓", teachers.length, "Teachers"], ["⏳", pending, "Awaiting approval"],

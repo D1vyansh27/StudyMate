@@ -59,7 +59,7 @@ function Insights() {
       </div>
 
       <h3 className="section-title">⚠️ Topics to revise</h3>
-      {mine.length === 0 ? <EmptyState message="Attempt a quiz to see which topics need work." /> : weak.length === 0 ? (
+      {mine.length === 0 ? <EmptyState message="Attempt a quiz to see which topics need work." action={{ to: "/student/quiz-list", label: "Find a quiz" }} /> : weak.length === 0 ? (
         <div className="glass-card"><p>Nice! No weak topics right now. Keep it up. 🎉</p></div>
       ) : (
         weak.map((t) => (

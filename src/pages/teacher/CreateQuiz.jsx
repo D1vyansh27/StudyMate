@@ -102,7 +102,7 @@ function CreateQuiz() {
       {mode === "manual" ? (
         <ManualQuizForm onSaved={() => navigate("/teacher/quizzes")} />
       ) : teacherMaterials.length === 0 ? (
-        <EmptyState message="Save teaching material first before creating a quiz." />
+        <EmptyState message="Quizzes are built from your teaching material. Save some material first." action={{ to: "/teacher/material", label: "Add material" }} />
       ) : (
         <section className="add-section">
           <form className="material-form" onSubmit={handleSubmit}>

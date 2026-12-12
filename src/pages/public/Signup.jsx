@@ -8,6 +8,8 @@ import useCollege from "../../hooks/useCollege";
 import { generateOtp, sendOtpEmail } from "../../services/otpService";
 import { hashPassword, makeSalt } from "../../utils/security";
 import { collegeBackground } from "../../data/colleges";
+import RoleSwitch from "../../components/common/RoleSwitch";
+import { api, apiEnabled } from "../../services/api";
 
 function Signup() {
   const navigate = useNavigate();
@@ -81,6 +83,25 @@ function Signup() {
     setSending(true);
     setOtpError("");
 
+    // Connected to the Java backend: the server makes the code, stores only its hash and emails it.
+    if (apiEnabled) {
+      try {
+        const res = await api("/api/auth/otp", {
+          method: "POST",
+          body: { email, name: formData.name.trim(), purpose: "signup", college: college.id, collegeName: college.name },
+        });
+        setOtpState({ email, code: res.demoCode, demo: Boolean(res.demo), server: true });
+        setOtpInput("");
+        setCooldown(30);
+      } catch (error) {
+        if (otpState) setOtpError(error.message);
+        else setErrors({ email: error.message });
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
+
     const code = generateOtp();
     const result = await sendOtpEmail({
       toEmail: email,
@@ -110,6 +131,11 @@ function Signup() {
     setSuccessMessage("");
 
     if (Object.keys(newErrors).length > 0) {
+      return;
+    }
+
+    if (apiEnabled) {
+      await sendCode();
       return;
     }
 
@@ -159,8 +185,35 @@ function Signup() {
     }, 1200);
   };
 
-  const verifyCode = (event) => {
+  const verifyCode = async (event) => {
     event.preventDefault();
+
+    if (otpState.server) {
+      try {
+        const res = await api("/api/auth/signup", {
+          method: "POST",
+          body: {
+            name: formData.name.trim(),
+            email: otpState.email,
+            password: formData.password,
+            role: formData.role,
+            college: college.id,
+            adminKey: adminKey.trim(),
+            otp: otpInput.trim(),
+          },
+        });
+        setOtpError("");
+        setSuccessMessage(
+          res.needsApproval
+            ? "Email verified. Your teacher account needs approval from your college admin before you can log in."
+            : "Email verified. Account created! Redirecting you to the login page..."
+        );
+        setTimeout(() => navigate("/login"), 1200);
+      } catch (error) {
+        setOtpError(error.message);
+      }
+      return;
+    }
 
     if (Date.now() > otpState.expires) {
       setOtpError("This code has expired. Please request a new one.");
@@ -180,7 +233,7 @@ function Signup() {
   };
 
   return (
-    <div className="auth-page college-page" style={collegeBackground(college)}>
+    <div className="auth-page college-page" style={collegeBackground(college, { light: true })}>
       <Navbar />
 
       <main className="auth-main">
@@ -188,14 +241,10 @@ function Signup() {
           <div className="auth-container">
             <div className="auth-intro">
               <p className="college-badge">
-                🏛 {college.name} · <Link to="/college">Change</Link>
+                {college.name} <Link to="/college">Change</Link>
               </p>
-              <p className="auth-eyebrow">CREATE YOUR ACCOUNT</p>
-              <h1 id="signup-heading">Start using StudyMate</h1>
-              <p>
-                Choose your role, organize study material, and keep learning
-                activities in one place.
-              </p>
+              <h1 id="signup-heading">Create your account</h1>
+              <p>Pick your role, verify your email, and you're in.</p>
             </div>
 
             {otpState ? (
@@ -264,21 +313,7 @@ function Signup() {
                 autoComplete="email"
               />
 
-              <div className="form-group">
-                <label htmlFor="role">I am joining as</label>
-
-                <select
-                  id="role"
-                  name="role"
-                  value={formData.role}
-                  onChange={handleChange}
-                  className="form-input"
-                >
-                  <option value="student">Student</option>
-                  <option value="teacher">Teacher</option>
-                  <option value="admin">College admin</option>
-                </select>
-              </div>
+              <RoleSwitch legend="I am joining as" value={formData.role} onChange={(r) => handleChange({ target: { name: "role", value: r } })} />
 
               {formData.role === "admin" && (
                 <div className="form-group">

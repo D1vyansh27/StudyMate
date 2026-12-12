@@ -84,7 +84,7 @@ function Material() {
       </div>
 
       {teacherSubjects.length === 0 ? (
-        <EmptyState message="Add a teacher subject and topic before saving material." />
+        <EmptyState message="Material is saved under a subject and topic. Add one first." action={{ to: "/teacher/subjects", label: "Add a subject" }} />
       ) : (
         <section className="add-section">
           <form className="material-form" onSubmit={handleSubmit}>

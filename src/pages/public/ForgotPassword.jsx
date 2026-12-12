@@ -7,6 +7,7 @@ import { collegeBackground } from "../../data/colleges";
 import { generateOtp, sendOtpEmail } from "../../services/otpService";
 import { getStorageData, setStorageData } from "../../utils/localStorage";
 import { hashPassword, makeSalt } from "../../utils/security";
+import { api, apiEnabled } from "../../services/api";
 
 function ForgotPassword() {
   const navigate = useNavigate();
@@ -24,6 +25,22 @@ function ForgotPassword() {
     event?.preventDefault();
     setError("");
     const clean = email.trim().toLowerCase();
+
+    // Connected to the Java backend: the server checks the account exists and emails the code.
+    if (apiEnabled) {
+      setBusy(true);
+      try {
+        const res = await api("/api/auth/otp", { method: "POST", body: { email: clean, purpose: "reset", college: college.id, collegeName: college.name } });
+        setOtp({ value: res.demoCode, demo: Boolean(res.demo), server: true });
+        setStep("code");
+      } catch (error) {
+        setError(error.message);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     const user = getStorageData("users", []).find((u) => u.email === clean && (!u.college || u.college === college.id));
     if (!user) return setError("No account with this email was found for this college.");
 
@@ -39,6 +56,13 @@ function ForgotPassword() {
 
   const verify = (event) => {
     event.preventDefault();
+    // The server checks the code together with the new password, in the last step.
+    if (otp.server) {
+      if (code.trim().length !== 6) return setError("Enter the 6-digit code.");
+      setError("");
+      setStep("password");
+      return;
+    }
     if (Date.now() > otp.expires) return setError("This code has expired. Please request a new one.");
     if (otp.attempts >= 5) return setError("Too many wrong attempts. Please request a new code.");
     if (code.trim() !== otp.value) { setOtp({ ...otp, attempts: otp.attempts + 1 }); return setError("That code is not correct."); }
@@ -50,6 +74,18 @@ function ForgotPassword() {
     event.preventDefault();
     if (pw.a.length < 6) return setError("Password must contain at least 6 characters.");
     if (pw.a !== pw.b) return setError("Passwords do not match.");
+
+    if (otp.server) {
+      try {
+        await api("/api/auth/reset", { method: "POST", body: { email: email.trim().toLowerCase(), college: college.id, otp: code.trim(), password: pw.a } });
+        setInfo("Password changed. Taking you to login...");
+        setTimeout(() => navigate("/login"), 1200);
+      } catch (error) {
+        setError(error.message);
+        if (/code/i.test(error.message)) setStep("code");
+      }
+      return;
+    }
 
     const salt = makeSalt();
     const passwordHash = await hashPassword(pw.a, salt);
@@ -66,13 +102,13 @@ function ForgotPassword() {
   };
 
   return (
-    <div className="auth-page college-page" style={collegeBackground(college)}>
+    <div className="auth-page college-page" style={collegeBackground(college, { light: true })}>
       <Navbar />
       <main className="auth-main">
         <section className="auth-section">
           <div className="auth-container">
             <div className="auth-intro">
-              <p className="college-badge">🏛 {college.name}</p>
+              <p className="college-badge">{college.name}</p>
               <h1>Reset your password</h1>
               <p>We will email a one-time code to confirm it is you.</p>
             </div>

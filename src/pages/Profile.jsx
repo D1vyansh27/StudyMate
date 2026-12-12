@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Avatar from "../components/common/Avatar";
 import { COLLEGES } from "../data/colleges";
 import { getStorageData, setStorageData } from "../utils/localStorage";
+import { api, apiEnabled } from "../services/api";
 
 function resizeImage(file, size = 160) {
   return new Promise((resolve, reject) => {
@@ -44,9 +45,16 @@ function Profile() {
     }
   };
 
-  const save = (event) => {
+  const save = async (event) => {
     event.preventDefault();
     if (name.trim().length < 2) return setError("Please enter at least 2 characters for your name.");
+    if (apiEnabled) {
+      try {
+        await api("/api/me", { method: "PATCH", body: { name: name.trim(), avatar } });
+      } catch (err) {
+        return setError(err.message);
+      }
+    }
     const updated = { ...saved, name: name.trim(), avatar };
     setStorageData("currentUser", updated);
     setStorageData("users", getStorageData("users", []).map((u) => (u.id === saved.id ? { ...u, name: updated.name, avatar } : u)));

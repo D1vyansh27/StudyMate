@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getStorageData, setStorageData } from "../utils/localStorage";
+import { remote } from "../services/sync";
 
 const KEY = "notifications";
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -7,7 +8,9 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 // Can be called from anywhere. Give "toUserId" for one person or "classId" for a whole class.
 export function pushNotification(note) {
   const all = getStorageData(KEY, []);
-  setStorageData(KEY, [{ id: uid(), createdAt: new Date().toISOString(), ...note }, ...all].slice(0, 200));
+  const item = { id: uid(), createdAt: new Date().toISOString(), ...note };
+  setStorageData(KEY, [item, ...all].slice(0, 200));
+  remote("/api/notifications", item);
 }
 
 export function useNotifications() {

@@ -6,6 +6,9 @@ import Input from "../../components/common/Input";
 import { getStorageData, setStorageData } from "../../utils/localStorage";
 import useCollege from "../../hooks/useCollege";
 import { collegeBackground } from "../../data/colleges";
+import RoleSwitch from "../../components/common/RoleSwitch";
+import { api, apiEnabled, setToken } from "../../services/api";
+import { clearSession, pullAll } from "../../services/sync";
 import { hashPassword, makeSalt, passwordMatches } from "../../utils/security";
 
 function Login() {
@@ -62,6 +65,24 @@ function Login() {
       return;
     }
 
+    // Connected to the Java backend: the server checks the password and returns a login token.
+    if (apiEnabled) {
+      try {
+        const { token, user } = await api("/api/auth/login", {
+          method: "POST",
+          body: { email: formData.email.trim().toLowerCase(), password: formData.password, role, college: college.id },
+        });
+        clearSession();
+        setToken(token);
+        setStorageData("currentUser", user);
+        await pullAll();
+        navigate(user.role === "teacher" ? "/teacher" : user.role === "admin" ? "/admin" : "/student");
+      } catch (error) {
+        setLoginError(error.message);
+      }
+      return;
+    }
+
     const users = getStorageData("users", []);
     const email = formData.email.trim().toLowerCase();
     const candidate = users.find((u) => u.email === email && (!u.college || u.college === college.id));
@@ -107,7 +128,7 @@ function Login() {
   };
 
   return (
-    <div className="auth-page college-page" style={collegeBackground(college)}>
+    <div className="auth-page college-page" style={collegeBackground(college, { light: true })}>
       <Navbar />
 
       <main className="auth-main">
@@ -115,24 +136,14 @@ function Login() {
           <div className="auth-container">
             <div className="auth-intro">
               <p className="college-badge">
-                🏛 {college.name} · <Link to="/college">Change</Link>
+                {college.name} <Link to="/college">Change</Link>
               </p>
-              <p className="auth-eyebrow">WELCOME BACK</p>
-              <h1 id="login-heading">Login to StudyMate</h1>
-              <p>
-                Continue managing your topics, study material, quizzes, and
-                learning progress.
-              </p>
+              <h1 id="login-heading">Welcome back</h1>
+              <p>Log in to pick up your classes, quizzes and study plan.</p>
             </div>
 
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
-              <div className="tabs" role="tablist" aria-label="Login as">
-                {["student", "teacher", "admin"].map((r) => (
-                  <button key={r} type="button" role="tab" aria-selected={role === r} className={`tab ${role === r ? "tab-on" : ""}`} onClick={() => { setRole(r); setLoginError(""); }}>
-                    {r === "student" ? "🎒 Student" : r === "teacher" ? "🎓 Teacher" : "🛡 Admin"}
-                  </button>
-                ))}
-              </div>
+              <RoleSwitch legend="Log in as" value={role} onChange={(r) => { setRole(r); setLoginError(""); }} />
 
               <Input
                 label="Email address"
@@ -165,7 +176,7 @@ function Login() {
               <p className="auth-switch forgot-link"><Link to="/forgot-password">Forgot password?</Link></p>
 
               <button type="submit" className="btn btn-primary auth-submit">
-                Login
+                Log in
               </button>
 
               <p className="auth-switch">

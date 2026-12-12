@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Navbar from "../../components/common/Navbar";
 import Footer from "../../components/common/Footer";
-import { COLLEGES, collegeBackground } from "../../data/colleges";
+import { COLLEGES, NEUTRAL_BACKGROUND, collegeBackground } from "../../data/colleges";
 import { setStorageData } from "../../utils/localStorage";
 
 function CollegeSelect() {
@@ -26,9 +26,9 @@ function CollegeSelect() {
 
   return (
     <div className="auth-page college-select">
-      {/* Neutral background until a college is chosen; then its picture fades in. */}
-      <div className="college-bg college-bg-neutral" />
-      {selected && <div className="college-bg" key={selected.id} style={collegeBackground(selected)} />}
+      {/* Same layered look as the login page: a light default until a college is chosen, then its picture fades in. */}
+      <div className="college-bg college-bg-neutral" style={collegeBackground(NEUTRAL_BACKGROUND, { light: true })} />
+      {selected && <div className="college-bg" key={selected.id} style={collegeBackground(selected, { light: true })} />}
 
       <Navbar />
 
@@ -36,7 +36,7 @@ function CollegeSelect() {
         <section className="auth-section" aria-labelledby="college-heading">
           <div className="auth-container">
             <div className="auth-intro">
-              <p className="auth-eyebrow">STEP 1 OF 2</p>
+              <p className="auth-eyebrow">Step 1 of 2</p>
               <h1 id="college-heading">{selected ? selected.name : "Choose your college"}</h1>
               <p>
                 {selected

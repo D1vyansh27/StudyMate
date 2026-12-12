@@ -20,7 +20,7 @@ function MyQuizzes() {
       </div>
 
       {quizzes.length === 0 ? (
-        <EmptyState message="No quizzes created yet. Create your first MCQ quiz." />
+        <EmptyState message="No quizzes yet. Create your first one from your material." action={{ to: "/teacher/create-quiz", label: "Create quiz" }} />
       ) : (
         <div className="quiz-grid">
           {quizzes.map((quiz) => (

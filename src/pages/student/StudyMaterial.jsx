@@ -104,7 +104,7 @@ function StudyMaterial() {
       </div>
 
       {subjects.length === 0 ? (
-        <EmptyState message="Add a subject and topic first before saving study material." />
+        <EmptyState message="Notes are saved under a subject and topic. Add one first." action={{ to: "/student/subjects", label: "Add a subject" }} />
       ) : (
         <section className="add-section">
           <form className="material-form" onSubmit={handleSubmit}>

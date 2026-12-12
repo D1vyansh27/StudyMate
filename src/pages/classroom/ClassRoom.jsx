@@ -6,6 +6,7 @@ import useClasses from "../../hooks/useClasses";
 import useQuizzes from "../../hooks/useQuizzes";
 import useQuizResults from "../../hooks/useQuizResults";
 import useLiveClasses from "../../hooks/useLiveClasses";
+import StartLive from "../../components/common/StartLive";
 import { getStorageData } from "../../utils/localStorage";
 import { computeLeaderboard } from "../../utils/gamification";
 import { downloadCsv } from "../../utils/csv";
@@ -308,6 +309,27 @@ function PostCard({ post, cls, user, isTeacher, api, results, quizzes }) {
   );
 }
 
+// Join code with a one-tap copy, so teachers can paste it into a group chat.
+function CopyCode({ code }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <button type="button" className="code-chip" onClick={copy} aria-label={`Join code ${code}. Copy`}>
+      <span className="code-chip-label">Join code</span>
+      <strong>{code}</strong>
+      <span className="code-chip-action" aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+    </button>
+  );
+}
+
 function ClassRoom({ role }) {
   const { classId } = useParams();
   const user = getStorageData("currentUser", null);
@@ -363,27 +385,30 @@ function ClassRoom({ role }) {
 
   return (
     <section className="student-page classroom">
-      <Link to={`/${role}/classes`} className="btn btn-outline">← All classes</Link>
+      <Link to={`/${role}/classes`} className="qz-exit">All classes</Link>
 
-      <div className="class-banner" style={{ "--hue": cls.hue }}>
-        <div>
-          <h2>{cls.name}</h2>
-          <p>{cls.section} · {cls.teacherName}</p>
+      <header className="class-head" style={{ "--hue": cls.hue }}>
+        <div className="class-head-band" aria-hidden="true" />
+        <div className="class-head-body">
+          <div className="class-head-title">
+            <h2>{cls.name}</h2>
+            <p>{[cls.section, cls.teacherName, `${cls.members.length} student${cls.members.length === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</p>
+          </div>
+          <div className="class-head-actions">
+            {isTeacher && <CopyCode code={cls.code} />}
+            {!isTeacher && activeLive && (
+              <a className="btn btn-primary" href={activeLive.link} target="_blank" rel="noreferrer" onClick={() => markAttendance(activeLive, user)}>
+                <span className="live-dot" aria-hidden="true" /> Join live class
+              </a>
+            )}
+            {isTeacher && <StartLive cls={cls} />}
+          </div>
         </div>
-        <div className="row-gap">
-          {isTeacher && <span className="pill">Class code: {cls.code}</span>}
-          {activeLive && (
-            <a className="btn btn-primary" href={activeLive.link} target="_blank" rel="noreferrer" onClick={() => !isTeacher && markAttendance(activeLive, user)}>
-              🔴 {isTeacher ? "Open live class" : "Join live class"}
-            </a>
-          )}
-          {isTeacher && !activeLive && <Link className="btn btn-primary" to="/teacher">📹 Start live class</Link>}
-        </div>
-      </div>
+      </header>
 
-      <div className="tabs" role="tablist">
+      <div className="class-tabs" role="tablist" aria-label="Class sections">
         {tabs.map(([key, label]) => (
-          <button key={key} type="button" role="tab" className={`tab ${tab === key ? "tab-on" : ""}`} onClick={() => setTab(key)}>{label}</button>
+          <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? "class-tab class-tab-on" : "class-tab"} onClick={() => setTab(key)}>{label}</button>
         ))}
       </div>
 

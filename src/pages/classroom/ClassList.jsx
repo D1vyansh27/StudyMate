@@ -39,9 +39,9 @@ function ClassList({ role }) {
     setMessage("");
   };
 
-  const handleJoin = (e) => {
+  const handleJoin = async (e) => {
     e.preventDefault();
-    const result = joinClass(user, form.code);
+    const result = await joinClass(user, form.code);
     setMessage(result.ok ? "Joined! Your class is below." : result.error);
     if (result.ok) setForm({ name: "", section: "", code: "" });
   };

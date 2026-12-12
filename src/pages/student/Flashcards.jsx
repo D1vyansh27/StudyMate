@@ -49,7 +49,7 @@ function Flashcards() {
   if (materials.length === 0) {
     return (
       <section className="student-page">
-        <EmptyState message="Add some study material first. Flashcards are made from your notes." />
+        <EmptyState message="Flashcards are made from your notes. Save some study material first." action={{ to: "/student/material", label: "Add study material" }} />
         <Link to="/student/material" className="btn btn-primary">Go to Study Material</Link>
       </section>
     );
