@@ -2,7 +2,7 @@
 
 A classroom web app for colleges. Teachers run classes, share material, set quizzes and go live; students join with a class code, study, and track their progress. Built with **React** on the front end and a **Java (Spring Boot) server that stores everything in MySQL through JDBC**.
 
-**Live demo:** https://studymate-mu-ten.vercel.app
+**Live demo:** https://study-mate-theta-eight.vercel.app
 (The live demo runs in browser-only mode. The MySQL version runs locally, see [Running it](#running-it).)
 
 ---
