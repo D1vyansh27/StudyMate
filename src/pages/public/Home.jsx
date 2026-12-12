@@ -382,6 +382,7 @@ function Home() {
             </div>
             <span className="lh-scroll" aria-hidden="true">Scroll ↓</span>
 
+            <div className="og-divider" aria-hidden="true" />
             <div className="grid-text og-text">
               <p className="ring-kicker">START WITH THE GOOD PART</p>
               <h2>Start with the good part</h2>

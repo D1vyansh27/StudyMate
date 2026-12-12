@@ -1249,3 +1249,15 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
   .og .poster-sub { display: none; }
   .og .poster-label { font-size: .42rem; letter-spacing: .14em; }
 }
+
+/* "Start with the good part": bigger text closer to the grid, with a thin black line between them (desktop) */
+.og-divider { display: none; }
+@media (min-width: 861px) {
+  .og-text { left: 55vw; right: auto; width: min(720px, 40vw); }
+  .og-text h2 { font-size: clamp(3.2rem, 6.8vw, 7.2rem); line-height: .92; letter-spacing: -.055em; margin: 0 0 22px; }
+  .og-text p { font-size: 1.2rem; max-width: 26em; line-height: 1.5; }
+  .og-text .btn { font-size: 1.1rem; padding: 16px 28px; margin-top: 18px; }
+  .og-divider { display: block; position: absolute; z-index: 6; left: 51vw; top: 50%; width: 2px; height: 64vh;
+    background: #0b0b10; border-radius: 2px; pointer-events: none;
+    transform: translateY(-50%) scaleY(var(--grid-text)); opacity: var(--grid-text); }
+}
