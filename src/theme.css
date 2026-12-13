@@ -1277,3 +1277,4 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
 .pill-nav .pill-cta { position: relative; background: transparent; color: var(--text); transition: color .2s; }
 .pill-nav .pill-cta.is-on { color: #fff; }
 .pill-nav .nav-ind { height: 38px; margin-top: -19px; }
+.navbar-nav .nav-link-strong { font-weight: 700; color: #111827; }

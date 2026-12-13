@@ -8,8 +8,9 @@ function Navbar() {
   const navRef = useRef(null);
   const { pathname } = useLocation();
   const [hovered, setHovered] = useState(null);
-  // the pill sits on the page you are on and slides to whichever link the mouse is over
-  const on = hovered || PAGE_KEYS[pathname] || null;
+  // One pill: it sits on the page you are on (or "Sign up" on other pages, like the college step)
+  // and slides to whichever link the mouse is over.
+  const on = hovered || PAGE_KEYS[pathname] || "signup";
   const indicator = useNavIndicator(navRef, on);
   const cls = (key, base) => (on === key ? `${base} is-on` : base);
 
@@ -46,7 +47,7 @@ function Navbar() {
             Login
           </Link>
 
-          <Link to="/signup" data-nav="signup" className={cls("signup", "nav-link btn btn-outline")} onPointerEnter={(e) => e.pointerType === "mouse" && setHovered("signup")}>
+          <Link to="/signup" data-nav="signup" className={cls("signup", "nav-link nav-link-strong")} onPointerEnter={(e) => e.pointerType === "mouse" && setHovered("signup")}>
             Sign up
           </Link>
         </nav>
