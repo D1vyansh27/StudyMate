@@ -6,6 +6,7 @@ import { removeStorageData } from "../../utils/localStorage";
 import useSmoothScroll from "../../hooks/useSmoothScroll";
 import useOrbitGrid, { ORBIT_CARDS } from "../../hooks/useOrbitGrid";
 import Preloader from "../../components/public/Preloader";
+import useNavIndicator from "../../hooks/useNavIndicator";
 
 /* Poster designs: colourful cards, each with its own little illustration drawn in SVG. */
 const POSTERS = [
@@ -271,8 +272,61 @@ function useRipple(rootRef) {
   }, [rootRef]);
 }
 
+/* Which section is under the middle of the screen: "features", "how" or null. */
+function useSectionSpy(ids, lockRef) {
+  const [current, setCurrent] = useState(null);
+  useEffect(() => {
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      if (performance.now() < lockRef.current) return;
+      const mid = window.innerHeight * 0.45;
+      let found = null;
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.top <= mid && r.bottom > mid) found = id;
+      }
+      setCurrent(found);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(check); };
+    check();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [ids, lockRef]);
+  return [current, setCurrent];
+}
+
+const SPY_IDS = ["features", "how"];
+
 function Home() {
   const rootRef = useRef(null);
+  const navRef = useRef(null);
+  const spyLock = useRef(0);
+  const [hovered, setHovered] = useState(null);
+  const [section, setSection] = useSectionSpy(SPY_IDS, spyLock);
+  // the pill follows the mouse; otherwise it rests on the section you are reading
+  const navOn = hovered || section;
+  const indicator = useNavIndicator(navRef, navOn);
+
+  // Clicking a link slides the pill there straight away, then glides the page down to that section.
+  const goTo = (e, id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    setHovered(null);
+    setSection(id);
+    spyLock.current = performance.now() + 1200;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    window.history.replaceState(null, "", `#${id}`);
+  };
   useScrub(rootRef);
   useRipple(rootRef);
   useSmoothScroll({ lerp: 0.1 });
@@ -296,10 +350,16 @@ function Home() {
           </svg>
           StudyMate
         </Link>
-        <nav aria-label="Main navigation">
-          <a href="#features" className="pill-link hide-sm">Features</a>
-          <a href="#how" className="pill-link hide-sm">How it works</a>
-          <Link to="/login" className="pill-link">Login</Link>
+        <nav aria-label="Main navigation" ref={navRef} onPointerLeave={() => setHovered(null)}>
+          <span aria-hidden="true" {...indicator} />
+          <a href="#features" data-nav="features" className={navOn === "features" ? "pill-link hide-sm is-on" : "pill-link hide-sm"}
+            aria-current={section === "features" ? "true" : undefined}
+            onPointerEnter={(e) => e.pointerType === "mouse" && setHovered("features")} onClick={(e) => goTo(e, "features")}>Features</a>
+          <a href="#how" data-nav="how" className={navOn === "how" ? "pill-link hide-sm is-on" : "pill-link hide-sm"}
+            aria-current={section === "how" ? "true" : undefined}
+            onPointerEnter={(e) => e.pointerType === "mouse" && setHovered("how")} onClick={(e) => goTo(e, "how")}>How it works</a>
+          <Link to="/login" data-nav="login" className={navOn === "login" ? "pill-link is-on" : "pill-link"}
+            onPointerEnter={(e) => e.pointerType === "mouse" && setHovered("login")}>Login</Link>
           <Link to="/signup" className="pill-cta">Get started</Link>
         </nav>
       </header>

@@ -1,6 +1,18 @@
-import { Link } from "react-router-dom";
+import { useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import useNavIndicator from "../../hooks/useNavIndicator";
+
+const PAGE_KEYS = { "/": "home", "/login": "login", "/signup": "signup" };
 
 function Navbar() {
+  const navRef = useRef(null);
+  const { pathname } = useLocation();
+  const [hovered, setHovered] = useState(null);
+  // the pill sits on the page you are on and slides to whichever link the mouse is over
+  const on = hovered || PAGE_KEYS[pathname] || null;
+  const indicator = useNavIndicator(navRef, on);
+  const cls = (key, base) => (on === key ? `${base} is-on` : base);
+
   return (
     <header className="navbar">
       <div className="container navbar-content">
@@ -24,16 +36,17 @@ function Navbar() {
           StudyMate
         </Link>
 
-        <nav className="navbar-nav" aria-label="Main navigation">
-          <Link to="/" className="nav-link">
+        <nav className="navbar-nav" aria-label="Main navigation" ref={navRef} onPointerLeave={() => setHovered(null)}>
+          <span aria-hidden="true" {...indicator} />
+          <Link to="/" data-nav="home" className={cls("home", "nav-link")} onPointerEnter={(e) => e.pointerType === "mouse" && setHovered("home")}>
             Home
           </Link>
 
-          <Link to="/login" className="nav-link">
+          <Link to="/login" data-nav="login" className={cls("login", "nav-link")} onPointerEnter={(e) => e.pointerType === "mouse" && setHovered("login")}>
             Login
           </Link>
 
-          <Link to="/signup" className="nav-link btn btn-outline">
+          <Link to="/signup" data-nav="signup" className={cls("signup", "nav-link btn btn-outline")} onPointerEnter={(e) => e.pointerType === "mouse" && setHovered("signup")}>
             Sign up
           </Link>
         </nav>
