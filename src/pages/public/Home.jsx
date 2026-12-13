@@ -311,8 +311,9 @@ function Home() {
   const spyLock = useRef(0);
   const [hovered, setHovered] = useState(null);
   const [section, setSection] = useSectionSpy(SPY_IDS, spyLock);
-  // the pill follows the mouse; otherwise it rests on the section you are reading
-  const navOn = hovered || section;
+  // One black pill at a time: it follows the mouse, otherwise rests on the section you are reading,
+  // and goes back to "Get started" when neither section is on screen.
+  const navOn = hovered || section || "start";
   const indicator = useNavIndicator(navRef, navOn);
 
   // Clicking a link slides the pill there straight away, then glides the page down to that section.
@@ -360,7 +361,8 @@ function Home() {
             onPointerEnter={(e) => e.pointerType === "mouse" && setHovered("how")} onClick={(e) => goTo(e, "how")}>How it works</a>
           <Link to="/login" data-nav="login" className={navOn === "login" ? "pill-link is-on" : "pill-link"}
             onPointerEnter={(e) => e.pointerType === "mouse" && setHovered("login")}>Login</Link>
-          <Link to="/signup" className="pill-cta">Get started</Link>
+          <Link to="/signup" data-nav="start" className={navOn === "start" ? "pill-cta is-on" : "pill-cta"}
+            onPointerEnter={(e) => e.pointerType === "mouse" && setHovered("start")}>Get started</Link>
         </nav>
       </header>
 

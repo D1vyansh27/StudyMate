@@ -1273,3 +1273,7 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
 .pill-link.is-on, .pill-link.is-on:hover, .navbar-nav .nav-link.is-on, .navbar-nav .nav-link.is-on:hover { color: #fff; background: transparent; }
 .navbar-nav .nav-link.btn-outline.is-on { border-color: transparent; }
 @media (prefers-reduced-motion: reduce) { .nav-ind { transition: opacity .2s; } }
+/* "Get started" shares the one sliding pill instead of having its own black background */
+.pill-nav .pill-cta { position: relative; background: transparent; color: var(--text); transition: color .2s; }
+.pill-nav .pill-cta.is-on { color: #fff; }
+.pill-nav .nav-ind { height: 38px; margin-top: -19px; }
