@@ -14,7 +14,7 @@ import java.util.Map;
 import com.studymate.config.Database;
 
 /**
- * Shared helpers for every DAO. Each DAO opens a Connection from the pool, runs one PreparedStatement and
+ * Shared helpers for every DAO. Each DAO opens a JDBC Connection (DriverManager), runs one PreparedStatement and
  * closes everything with try-with-resources. "?" placeholders are always used, so input can never change the SQL.
  */
 abstract class BaseDao {

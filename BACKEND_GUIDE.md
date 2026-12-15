@@ -34,47 +34,7 @@ If `VITE_API_URL` is empty, the website still works on its own using browser sto
 
 ---
 
-## 2. Put it online
-
-Three pieces: MySQL in the cloud, the Java backend on a host, the website on Vercel (already done).
-
-### a. MySQL in the cloud: TiDB Cloud Starter (free, MySQL-compatible)
-1. Sign up at tidbcloud.com and create a **Starter** cluster (MySQL-compatible).
-2. Click **Connect**, choose "Java/JDBC" and copy the host, port (4000), user and password.
-3. In its SQL editor run `CREATE DATABASE studymate;`
-4. Your `DB_URL` is
-   `jdbc:mysql://HOST:4000/studymate?sslMode=VERIFY_IDENTITY&serverTimezone=UTC`
-   (TiDB requires an encrypted (TLS) connection. If that fails, try `sslMode=REQUIRED`.)
-
-Other choices: Railway or Aiven Developer have MySQL too, but at the time of writing they cost a few dollars a month (Aiven's free MySQL plan was retired).
-
-### b. Java backend: Render (free web service, Docker)
-1. Push this project to GitHub (the `backend/` folder is included).
-2. render.com > New > **Web Service** > pick the repo.
-   - Language / runtime: **Docker**
-   - Root directory: `backend`
-   - Instance type: Free
-3. Environment variables:
-   ```
-   DB_URL=jdbc:mysql://HOST:4000/studymate?sslMode=VERIFY_IDENTITY&serverTimezone=UTC
-   DB_USER=<tidb user>
-   DB_PASSWORD=<tidb password>
-   TOKEN_SECRET=<a long random string, e.g. 40+ letters and numbers>
-   CORS_ORIGINS=https://studymate-mu-ten.vercel.app,http://localhost:5173
-   EMAILJS_SERVICE_ID=service_kizanps
-   EMAILJS_TEMPLATE_ID=template_nszx9qt
-   EMAILJS_PUBLIC_KEY=<your public key>
-   ```
-4. Deploy. When it is live, open `https://<your-service>.onrender.com/api/health`.
-   Free services sleep after 15 minutes without visits; the first request after that takes about a minute. Open the health link a minute before your demo.
-
-### c. Website: Vercel
-Vercel > your project > Settings > Environment Variables > add
-`VITE_API_URL=https://<your-service>.onrender.com` > Redeploy.
-
----
-
-## 3. What is where (for the viva)
+## 2. What is where (for the viva)
 
 **Database tables (MySQL)**
 
