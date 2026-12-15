@@ -8,11 +8,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import javax.sql.DataSource;
-import org.springframework.stereotype.Repository;
+import com.studymate.config.Database;
 
 /** Every quiz attempt with its score. */
-@Repository
 public class QuizResultDao extends BaseDao {
 
     /** Classmates and admins see the score, not the answers. */
@@ -20,7 +18,7 @@ public class QuizResultDao extends BaseDao {
         "id", "quizId", "studentId", "studentName", "quizTitle", "subjectName", "topicName",
         "percentage", "correctAnswers", "totalQuestions", "attemptedAt", "timeTakenSec", "tabWarnings");
 
-    public QuizResultDao(DataSource dataSource, Json json) {
+    public QuizResultDao(Database dataSource, Json json) {
         super(dataSource, json);
     }
 

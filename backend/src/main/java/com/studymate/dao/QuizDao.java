@@ -6,14 +6,12 @@ import java.sql.SQLException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import javax.sql.DataSource;
-import org.springframework.stereotype.Repository;
+import com.studymate.config.Database;
 
 /** Quizzes made by teachers. The questions list is kept inside the JSON data column. */
-@Repository
 public class QuizDao extends BaseDao {
 
-    public QuizDao(DataSource dataSource, Json json) {
+    public QuizDao(Database dataSource, Json json) {
         super(dataSource, json);
     }
 

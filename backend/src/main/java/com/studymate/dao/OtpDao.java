@@ -5,16 +5,14 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import javax.sql.DataSource;
-import org.springframework.stereotype.Repository;
+import com.studymate.config.Database;
 
 /** One-time email codes. Only a SHA-256 hash of the code is stored, never the code itself. */
-@Repository
 public class OtpDao extends BaseDao {
 
     public record OtpRow(String email, String purpose, String codeHash, long expiresAt, int attempts) {}
 
-    public OtpDao(DataSource dataSource, Json json) {
+    public OtpDao(Database dataSource, Json json) {
         super(dataSource, json);
     }
 

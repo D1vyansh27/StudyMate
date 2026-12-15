@@ -11,17 +11,17 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import javax.sql.DataSource;
+import com.studymate.config.Database;
 
 /**
  * Shared helpers for every DAO. Each DAO opens a Connection from the pool, runs one PreparedStatement and
  * closes everything with try-with-resources. "?" placeholders are always used, so input can never change the SQL.
  */
 abstract class BaseDao {
-    protected final DataSource dataSource;
+    protected final Database dataSource;
     protected final Json json;
 
-    protected BaseDao(DataSource dataSource, Json json) {
+    protected BaseDao(Database dataSource, Json json) {
         this.dataSource = dataSource;
         this.json = json;
     }

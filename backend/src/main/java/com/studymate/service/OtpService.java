@@ -8,10 +8,8 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.sql.SQLException;
 import java.util.HexFormat;
-import org.springframework.stereotype.Service;
 
 /** Creates and checks 6-digit email codes: 10 minutes to use, 5 tries, 30 seconds between resends. */
-@Service
 public class OtpService {
     private static final long LIFETIME_MS = 10 * 60 * 1000L;
     private static final long RESEND_WAIT_MS = 30 * 1000L;

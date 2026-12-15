@@ -6,14 +6,12 @@ import java.sql.SQLException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import javax.sql.DataSource;
-import org.springframework.stereotype.Repository;
+import com.studymate.config.Database;
 
 /** A row is added when a student clicks "Join live class". One row per student per live session. */
-@Repository
 public class AttendanceDao extends BaseDao {
 
-    public AttendanceDao(DataSource dataSource, Json json) {
+    public AttendanceDao(Database dataSource, Json json) {
         super(dataSource, json);
     }
 

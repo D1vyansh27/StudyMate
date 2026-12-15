@@ -7,14 +7,12 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import javax.sql.DataSource;
-import org.springframework.stereotype.Repository;
+import com.studymate.config.Database;
 
 /** Bell notifications, sent to one person (to_user) or to everyone in a class (class_id). */
-@Repository
 public class NotificationDao extends BaseDao {
 
-    public NotificationDao(DataSource dataSource, Json json) {
+    public NotificationDao(Database dataSource, Json json) {
         super(dataSource, json);
     }
 

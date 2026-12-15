@@ -2,23 +2,13 @@ package com.studymate.web;
 
 import com.studymate.config.Ids;
 import com.studymate.dao.ClassDao;
-import com.studymate.security.AuthInterceptor;
 import com.studymate.security.AuthUser;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Set;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestAttribute;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 
 /** Creating and joining classes, and the class stream: posts, comments and notes. */
-@RestController
-@RequestMapping("/api/classes")
 public class ClassController {
     private static final Set<String> POST_TYPES = Set.of("announce", "material", "assignment", "quiz");
 
@@ -31,8 +21,7 @@ public class ClassController {
     }
 
     /** Teacher creates a class. One class per subject: asking again returns the existing one. */
-    @PostMapping
-    public Map<String, Object> create(@RequestAttribute(AuthInterceptor.ATTR) AuthUser me, @RequestBody Map<String, Object> body) throws SQLException {
+    public Map<String, Object> create(AuthUser me, Map<String, Object> body) throws SQLException {
         access.requireRole(me, "teacher");
         Body.required(body);
         String name = Body.text(body, "name");
@@ -61,8 +50,7 @@ public class ClassController {
     }
 
     /** Student joins with the 6-character code. */
-    @PostMapping("/join")
-    public Map<String, Object> join(@RequestAttribute(AuthInterceptor.ATTR) AuthUser me, @RequestBody Map<String, Object> body) throws SQLException {
+    public Map<String, Object> join(AuthUser me, Map<String, Object> body) throws SQLException {
         String code = Body.text(body, "code").toUpperCase();
         ClassDao.ClassRef c = code.isEmpty() ? null : classes.findByCode(code);
         if (c == null) throw ApiException.notFound("No class found with that code.");
@@ -73,9 +61,8 @@ public class ClassController {
     }
 
     /** Teacher posts an announcement, material, assignment or quiz. */
-    @PostMapping("/{classId}/posts")
-    public Map<String, Object> addPost(@RequestAttribute(AuthInterceptor.ATTR) AuthUser me, @PathVariable String classId,
-                                       @RequestBody Map<String, Object> body) throws SQLException {
+    public Map<String, Object> addPost(AuthUser me, String classId,
+                                       Map<String, Object> body) throws SQLException {
         access.requireTeacherOf(me, classId);
         String type = Body.text(Body.required(body), "type");
         if (!POST_TYPES.contains(type)) throw ApiException.badRequest("Unknown post type.");
@@ -87,9 +74,8 @@ public class ClassController {
     }
 
     /** Teacher or student comments on a post. */
-    @PostMapping("/{classId}/posts/{postId}/comments")
-    public Map<String, Object> addComment(@RequestAttribute(AuthInterceptor.ATTR) AuthUser me, @PathVariable String classId,
-                                          @PathVariable String postId, @RequestBody Map<String, Object> body) throws SQLException {
+    public Map<String, Object> addComment(AuthUser me, String classId,
+                                          String postId, Map<String, Object> body) throws SQLException {
         access.requireInClass(me, classId);
         if (!classId.equals(classes.classIdOfPost(postId))) throw ApiException.notFound("That post no longer exists.");
         String id = Ids.accept(Body.required(body).get("id"));
@@ -100,10 +86,8 @@ public class ClassController {
         classes.insertComment(id, postId, me.id(), data);
         return Map.of("ok", true, "id", id);
     }
-
-    @PostMapping("/{classId}/notes")
-    public Map<String, Object> addNote(@RequestAttribute(AuthInterceptor.ATTR) AuthUser me, @PathVariable String classId,
-                                       @RequestBody Map<String, Object> body) throws SQLException {
+    public Map<String, Object> addNote(AuthUser me, String classId,
+                                       Map<String, Object> body) throws SQLException {
         access.requireInClass(me, classId);
         String id = Ids.accept(Body.required(body).get("id"));
         Map<String, Object> data = Body.without(body, "id");
@@ -113,9 +97,8 @@ public class ClassController {
     }
 
     /** The teacher can remove any note; others only their own. */
-    @DeleteMapping("/{classId}/notes/{noteId}")
-    public Map<String, Object> deleteNote(@RequestAttribute(AuthInterceptor.ATTR) AuthUser me, @PathVariable String classId,
-                                          @PathVariable String noteId) throws SQLException {
+    public Map<String, Object> deleteNote(AuthUser me, String classId,
+                                          String noteId) throws SQLException {
         ClassDao.ClassRef c = access.requireInClass(me, classId);
         ClassDao.NoteRef note = classes.findNote(noteId);
         if (note == null || !note.classId().equals(classId)) return Map.of("ok", true);

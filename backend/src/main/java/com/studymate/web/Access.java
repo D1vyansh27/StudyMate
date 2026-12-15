@@ -3,10 +3,8 @@ package com.studymate.web;
 import com.studymate.dao.ClassDao;
 import com.studymate.security.AuthUser;
 import java.sql.SQLException;
-import org.springframework.stereotype.Component;
 
 /** Permission checks shared by the controllers. The browser is never trusted to decide who may do what. */
-@Component
 public class Access {
     private final ClassDao classes;
 

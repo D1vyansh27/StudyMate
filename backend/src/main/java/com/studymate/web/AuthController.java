@@ -3,6 +3,7 @@ package com.studymate.web;
 import com.studymate.config.Colleges;
 import com.studymate.config.Ids;
 import com.studymate.dao.UserDao;
+import com.studymate.security.PasswordHasher;
 import com.studymate.security.TokenService;
 import com.studymate.service.EmailService;
 import com.studymate.service.OtpService;
@@ -10,15 +11,8 @@ import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 
 /** Sign-up with an email code, login, and password reset. These are the only routes that work without a token. */
-@RestController
-@RequestMapping("/api/auth")
 public class AuthController {
     private static final Set<String> ROLES = Set.of("student", "teacher", "admin");
     private static final String WRONG_LOGIN = "Email or password is incorrect. Please check your details or create a new account.";
@@ -27,9 +21,9 @@ public class AuthController {
     private final OtpService otp;
     private final EmailService email;
     private final TokenService tokens;
-    private final BCryptPasswordEncoder passwords;
+    private final PasswordHasher passwords;
 
-    public AuthController(UserDao users, OtpService otp, EmailService email, TokenService tokens, BCryptPasswordEncoder passwords) {
+    public AuthController(UserDao users, OtpService otp, EmailService email, TokenService tokens, PasswordHasher passwords) {
         this.users = users;
         this.otp = otp;
         this.email = email;
@@ -38,8 +32,7 @@ public class AuthController {
     }
 
     /** Step 1 of sign-up or reset: email a 6-digit code. In demo mode (no EmailJS keys) the code is returned instead. */
-    @PostMapping("/otp")
-    public Map<String, Object> sendCode(@RequestBody Map<String, Object> body) throws SQLException {
+    public Map<String, Object> sendCode(Map<String, Object> body) throws SQLException {
         String address = Body.email(Body.required(body));
         String purpose = "reset".equals(Body.text(body, "purpose")) ? "reset" : "signup";
         String college = Body.text(body, "college");
@@ -70,9 +63,8 @@ public class AuthController {
         return out;
     }
 
-    /** Step 2 of sign-up: check the code and create the account with a BCrypt password hash. */
-    @PostMapping("/signup")
-    public Map<String, Object> signup(@RequestBody Map<String, Object> body) throws SQLException {
+    /** Step 2 of sign-up: check the code and create the account with a salted PBKDF2 password hash. */
+    public Map<String, Object> signup(Map<String, Object> body) throws SQLException {
         Body.required(body);
         String name = Body.text(body, "name");
         String address = Body.email(body);
@@ -93,7 +85,7 @@ public class AuthController {
 
         boolean needsApproval = role.equals("teacher") && users.collegeHasAdmin(college);
         String status = needsApproval ? "pending" : "active";
-        users.insert(Ids.newId(), name, address, passwords.encode(password), role, status, college);
+        users.insert(Ids.newId(), name, address, passwords.hash(password), role, status, college);
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("ok", true);
@@ -103,8 +95,7 @@ public class AuthController {
     }
 
     /** Checks email + password and returns a signed token the page sends with every later request. */
-    @PostMapping("/login")
-    public Map<String, Object> login(@RequestBody Map<String, Object> body) throws SQLException {
+    public Map<String, Object> login(Map<String, Object> body) throws SQLException {
         Body.required(body);
         String address = Body.text(body, "email").toLowerCase();
         String password = Body.text(body, "password");
@@ -128,8 +119,7 @@ public class AuthController {
     }
 
     /** Forgot password: check the emailed code, then save the new password hash. */
-    @PostMapping("/reset")
-    public Map<String, Object> reset(@RequestBody Map<String, Object> body) throws SQLException {
+    public Map<String, Object> reset(Map<String, Object> body) throws SQLException {
         String address = Body.email(Body.required(body));
         String password = Body.text(body, "password");
         if (password.length() < 6) throw ApiException.badRequest("Password must contain at least 6 characters.");
@@ -139,7 +129,7 @@ public class AuthController {
             throw ApiException.notFound("No account with this email was found for this college.");
         }
         otp.check(address, "reset", Body.text(body, "otp"));
-        users.updatePassword(u.id(), passwords.encode(password));
+        users.updatePassword(u.id(), passwords.hash(password));
         return Map.of("ok", true);
     }
 }

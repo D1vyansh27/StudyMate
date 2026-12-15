@@ -10,18 +10,16 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import javax.sql.DataSource;
-import org.springframework.stereotype.Repository;
+import com.studymate.config.Database;
 
 /** All SQL for the users table. */
-@Repository
 public class UserDao extends BaseDao {
 
     /** A full row, including the password hash. Never sent to the browser. */
     public record UserRow(String id, String name, String email, String passwordHash, String role,
                           String status, String college, String avatar, String createdAt) {}
 
-    public UserDao(DataSource dataSource, Json json) {
+    public UserDao(Database dataSource, Json json) {
         super(dataSource, json);
     }
 

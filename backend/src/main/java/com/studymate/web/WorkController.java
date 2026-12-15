@@ -5,19 +5,12 @@ import com.studymate.dao.ClassDao;
 import com.studymate.dao.QuizDao;
 import com.studymate.dao.QuizResultDao;
 import com.studymate.dao.SubmissionDao;
-import com.studymate.security.AuthInterceptor;
 import com.studymate.security.AuthUser;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.Map;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestAttribute;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
 
 /** Assignments turned in, grading, quizzes and quiz attempts. */
-@RestController
 public class WorkController {
     private final ClassDao classes;
     private final SubmissionDao submissions;
@@ -34,8 +27,7 @@ public class WorkController {
     }
 
     /** A student turns in work for an assignment post. */
-    @PostMapping("/api/submissions")
-    public Map<String, Object> submit(@RequestAttribute(AuthInterceptor.ATTR) AuthUser me, @RequestBody Map<String, Object> body) throws SQLException {
+    public Map<String, Object> submit(AuthUser me, Map<String, Object> body) throws SQLException {
         access.requireRole(me, "student");
         String classId = Body.text(Body.required(body), "classId");
         String postId = Body.text(body, "postId");
@@ -52,10 +44,9 @@ public class WorkController {
     }
 
     /** The class teacher grades a submission. Extra fields (rubric scores, late penalty...) are kept with it. */
-    @PostMapping("/api/submissions/{id}/grade")
     @SuppressWarnings("unchecked")
-    public Map<String, Object> grade(@RequestAttribute(AuthInterceptor.ATTR) AuthUser me, @PathVariable String id,
-                                     @RequestBody Map<String, Object> body) throws SQLException {
+    public Map<String, Object> grade(AuthUser me, String id,
+                                     Map<String, Object> body) throws SQLException {
         SubmissionDao.SubmissionRef sub = submissions.find(id);
         if (sub == null) throw ApiException.notFound("That submission no longer exists.");
         access.requireTeacherOf(me, sub.classId());
@@ -77,8 +68,7 @@ public class WorkController {
     }
 
     /** A teacher saves a new quiz. */
-    @PostMapping("/api/quizzes")
-    public Map<String, Object> createQuiz(@RequestAttribute(AuthInterceptor.ATTR) AuthUser me, @RequestBody Map<String, Object> body) throws SQLException {
+    public Map<String, Object> createQuiz(AuthUser me, Map<String, Object> body) throws SQLException {
         access.requireRole(me, "teacher");
         if (!(Body.required(body).get("questions") instanceof java.util.List<?> qs) || qs.isEmpty()) {
             throw ApiException.badRequest("A quiz needs at least one question.");
@@ -92,8 +82,7 @@ public class WorkController {
     }
 
     /** A student's finished quiz attempt. */
-    @PostMapping("/api/quiz-results")
-    public Map<String, Object> saveResult(@RequestAttribute(AuthInterceptor.ATTR) AuthUser me, @RequestBody Map<String, Object> body) throws SQLException {
+    public Map<String, Object> saveResult(AuthUser me, Map<String, Object> body) throws SQLException {
         access.requireRole(me, "student");
         String quizId = Body.text(Body.required(body), "quizId");
         if (quizId.isEmpty()) throw ApiException.badRequest("Missing quiz.");

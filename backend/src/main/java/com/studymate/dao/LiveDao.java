@@ -6,16 +6,14 @@ import java.sql.SQLException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import javax.sql.DataSource;
-import org.springframework.stereotype.Repository;
+import com.studymate.config.Database;
 
 /** Live classes on Google Meet. Only one active live per class. */
-@Repository
 public class LiveDao extends BaseDao {
 
     public record LiveRef(String id, String teacherId, String classId) {}
 
-    public LiveDao(DataSource dataSource, Json json) {
+    public LiveDao(Database dataSource, Json json) {
         super(dataSource, json);
     }
 

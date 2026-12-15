@@ -9,22 +9,17 @@ import com.studymate.dao.QuizResultDao;
 import com.studymate.dao.SubmissionDao;
 import com.studymate.dao.UserDao;
 import com.studymate.dao.UserDataDao;
-import com.studymate.security.AuthInterceptor;
 import com.studymate.security.AuthUser;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestAttribute;
-import org.springframework.web.bind.annotation.RestController;
 
 /**
  * One call that returns everything the logged-in person is allowed to see, in the same shape the React app
  * already keeps in the browser. The app calls it after login and then every few seconds to stay up to date.
  */
-@RestController
 public class BootstrapController {
     private final UserDao users;
     private final ClassDao classes;
@@ -48,9 +43,7 @@ public class BootstrapController {
         this.notifications = notifications;
         this.userData = userData;
     }
-
-    @GetMapping("/api/bootstrap")
-    public Map<String, Object> bootstrap(@RequestAttribute(AuthInterceptor.ATTR) AuthUser me) throws SQLException {
+    public Map<String, Object> bootstrap(AuthUser me) throws SQLException {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("user", UserDao.toPublic(users.findById(me.id())));
 

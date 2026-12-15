@@ -8,11 +8,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import javax.sql.DataSource;
-import org.springframework.stereotype.Repository;
+import com.studymate.config.Database;
 
 /** Work students turn in for assignments, and the teacher's grade. */
-@Repository
 public class SubmissionDao extends BaseDao {
 
     public record SubmissionRef(String id, String classId, String postId, String studentId) {}
@@ -20,7 +18,7 @@ public class SubmissionDao extends BaseDao {
     /** What classmates may see of each other's work (enough for the leaderboard, not the answers). */
     private static final Set<String> PUBLIC_FIELDS = Set.of("id", "classId", "postId", "studentId", "studentName", "score", "submittedAt", "late", "lateDays");
 
-    public SubmissionDao(DataSource dataSource, Json json) {
+    public SubmissionDao(Database dataSource, Json json) {
         super(dataSource, json);
     }
 

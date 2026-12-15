@@ -5,14 +5,12 @@ import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import javax.sql.DataSource;
-import org.springframework.stereotype.Repository;
+import com.studymate.config.Database;
 
 /** Personal lists only their owner uses (subjects, notes, flashcard material, timer sessions, gems ...), one JSON value per key. */
-@Repository
 public class UserDataDao extends BaseDao {
 
-    public UserDataDao(DataSource dataSource, Json json) {
+    public UserDataDao(Database dataSource, Json json) {
         super(dataSource, json);
     }
 

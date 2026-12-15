@@ -6,15 +6,12 @@ import java.time.Instant;
 import java.util.Base64;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
 
 /**
  * Login tokens, built the same way as a JWT: "payload.signature".
  * The payload says who the user is and when the token expires; the signature is an
  * HMAC-SHA256 of the payload made with a secret only the server knows, so nobody can fake or edit a token.
  */
-@Service
 public class TokenService {
     private static final Base64.Encoder ENC = Base64.getUrlEncoder().withoutPadding();
     private static final Base64.Decoder DEC = Base64.getUrlDecoder();
@@ -22,8 +19,7 @@ public class TokenService {
     private final byte[] secret;
     private final long lifetimeSeconds;
 
-    public TokenService(@Value("${studymate.token-secret}") String secret,
-                        @Value("${studymate.token-days:7}") int days) {
+    public TokenService(String secret, int days) {
         this.secret = secret.getBytes(StandardCharsets.UTF_8);
         this.lifetimeSeconds = days * 24L * 3600L;
     }

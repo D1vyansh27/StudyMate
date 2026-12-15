@@ -8,18 +8,14 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
+import java.util.logging.Logger;
 
 /**
  * Sends the one-time code through EmailJS's REST API, from the server.
  * EmailJS must allow non-browser requests: EmailJS dashboard > Account > Security.
  */
-@Service
 public class EmailService {
-    private static final Logger log = LoggerFactory.getLogger(EmailService.class);
+    private static final Logger log = Logger.getLogger(EmailService.class.getName());
     private static final String URL = "https://api.emailjs.com/api/v1.0/email/send";
 
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
@@ -29,11 +25,7 @@ public class EmailService {
     private final String publicKey;
     private final String privateKey;
 
-    public EmailService(Json json,
-                        @Value("${studymate.emailjs.service-id:}") String serviceId,
-                        @Value("${studymate.emailjs.template-id:}") String templateId,
-                        @Value("${studymate.emailjs.public-key:}") String publicKey,
-                        @Value("${studymate.emailjs.private-key:}") String privateKey) {
+    public EmailService(Json json, String serviceId, String templateId, String publicKey, String privateKey) {
         this.json = json;
         this.serviceId = serviceId;
         this.templateId = templateId;
@@ -73,10 +65,10 @@ public class EmailService {
                 .build();
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() == 200) return true;
-            log.warn("EmailJS refused the email: {} {}", response.statusCode(), response.body());
+            log.warning("EmailJS refused the email: " + response.statusCode() + " " + response.body());
             return false;
         } catch (Exception e) {
-            log.warn("EmailJS could not be reached", e);
+            log.warning("EmailJS could not be reached: " + e);
             return false;
         }
     }

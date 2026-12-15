@@ -10,17 +10,15 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import javax.sql.DataSource;
-import org.springframework.stereotype.Repository;
+import com.studymate.config.Database;
 
 /** Classes, their members, posts, comments and class notes. */
-@Repository
 public class ClassDao extends BaseDao {
 
     public record ClassRef(String id, String teacherId, String subjectId, String code, String college) {}
     public record NoteRef(String id, String classId, String authorId) {}
 
-    public ClassDao(DataSource dataSource, Json json) {
+    public ClassDao(Database dataSource, Json json) {
         super(dataSource, json);
     }
 

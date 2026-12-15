@@ -1,6 +1,6 @@
 # StudyMate
 
-A classroom web app for colleges. Teachers run classes, share material, set quizzes and go live; students join with a class code, study, and track their progress. Built with **React** on the front end and a **Java (Spring Boot) server that stores everything in MySQL through JDBC**.
+A classroom web app for colleges. Teachers run classes, share material, set quizzes and go live; students join with a class code, study, and track their progress. Built with **React** on the front end and a **plain Java server (no framework) that stores everything in MySQL through JDBC**.
 
 **Live demo:** https://study-mate-theta-eight.vercel.app
 (The live demo runs in browser-only mode. The MySQL version runs locally, see [Running it](#running-it).)
@@ -10,7 +10,7 @@ A classroom web app for colleges. Teachers run classes, share material, set quiz
 ## How it fits together
 
 ```
-React website  ──HTTP/JSON──▶  Java server (Spring Boot)  ──JDBC──▶  MySQL database
+React website  ──HTTP/JSON──▶  Java server (plain Java)  ──JDBC──▶  MySQL database
  (Vite, port 5173)              (port 8080)                          (database: studymate)
 ```
 
@@ -45,7 +45,7 @@ React website  ──HTTP/JSON──▶  Java server (Spring Boot)  ──JDBC�
 ### Accounts and security
 - College entry screen (college + college code) before login or signup
 - Email code (OTP) at signup and for password reset, sent through EmailJS
-- Passwords hashed with **BCrypt** on the server; logins use signed tokens
+- Passwords hashed with salted **PBKDF2** on the server; logins use signed tokens
 - Every request is checked on the server, so students cannot reach teacher-only actions
 
 ---
@@ -55,8 +55,8 @@ React website  ──HTTP/JSON──▶  Java server (Spring Boot)  ──JDBC�
 | Part | Technology |
 |---|---|
 | Front end | React 19, React Router 7, Vite, CSS3 |
-| Back end | Java 17+, Spring Boot 3.3 (web layer only) |
-| Database access | **JDBC** with `PreparedStatement`, HikariCP connection pool |
+| Back end | Java 17+, the JDK's built-in `HttpServer`, no framework |
+| Database access | **JDBC** with `DriverManager` and `PreparedStatement` |
 | Database | MySQL 8 (14 tables, see `backend/src/main/resources/schema.sql`) |
 | Email | EmailJS (REST API, called from the server) |
 | Hosting | Vercel (website) |
@@ -98,7 +98,7 @@ Open `backend/create_studymate.sql` in MySQL Workbench and run it. It creates th
 **2. Java server**
 - Create `backend/config/application.properties` with your MySQL password:
   ```
-  spring.datasource.password=your_mysql_password
+  db.password=your_mysql_password
   ```
   This file is ignored by Git, so the password never reaches GitHub. EmailJS keys can go here too (`studymate.emailjs.service-id`, `template-id`, `public-key`, `private-key`).
 - Open the `backend` folder in IntelliJ and run `StudyMateApplication`.

@@ -1,7 +1,7 @@
 # StudyMate backend: Java + JDBC + MySQL
 
 ```
-React website  --fetch / JSON-->  Java backend (Spring Boot)  --JDBC-->  MySQL
+React website  --fetch / JSON-->  Java backend (plain Java, no framework)  --JDBC-->  MySQL
 ```
 
 The browser never talks to the database. React calls the REST API, the Java code checks who you are and what you may do, then runs SQL through JDBC (`Connection`, `PreparedStatement`, `ResultSet`).
@@ -22,7 +22,7 @@ If `VITE_API_URL` is empty, the website still works on its own using browser sto
    ```
    (Add `DB_USER=...` too if you don't use `root`.)
 4. **Start it:** open `StudyMateApplication.java` and press the green Run button. Open http://localhost:8080/api/health; it should show `{"ok":true,...}`.
-   Command-line alternative inside `backend/`: `mvn spring-boot:run` (with `DB_PASSWORD` set in the terminal first).
+   Command-line alternative inside `backend/`: `mvn package` then `java -jar target/studymate-backend.jar` (with `DB_PASSWORD` set in the terminal first).
 5. **Point the website at it:** in the project's `.env` add
    ```
    VITE_API_URL=http://localhost:8080
@@ -80,7 +80,7 @@ Vercel > your project > Settings > Environment Variables > add
 
 | Table | Holds |
 |---|---|
-| users | accounts: name, email, BCrypt password hash, role, status, college |
+| users | accounts: name, email, PBKDF2 password hash, role, status, college |
 | otp_codes | SHA-256 hash of each email code, expiry time, wrong attempts |
 | classes | class name, join code, teacher (foreign key to users) |
 | class_members | which student joined which class (many-to-many) |
@@ -102,17 +102,17 @@ Key fields are real columns with foreign keys and indexes. Other details are sto
 | Folder | What it does |
 |---|---|
 | `dao/` | JDBC: every SQL statement, with `PreparedStatement` and `?` placeholders (prevents SQL injection), try-with-resources closes connections |
-| `web/` | REST controllers: URLs, permission checks, input validation |
-| `security/` | signed login token (HMAC-SHA256, like a JWT) and the interceptor that checks it on every request |
+| `web/` | `ApiServer` (JDK `HttpServer`: routing, CORS, token check, JSON in/out) and the controllers: permission checks, input validation |
+| `security/` | signed login token (HMAC-SHA256, like a JWT) and PBKDF2 password hashing |
 | `service/` | email codes (OtpService) and sending email through EmailJS |
-| `config/` | CORS, BCrypt, JSON helper, college admin keys |
+| `config/` | settings loader, JDBC `Database`, hand-written JSON reader/writer, college admin keys |
 
 **REST API**
 
 | Method and URL | Who | Does |
 |---|---|---|
 | POST /api/auth/otp | anyone | email a 6-digit code (sign-up or reset) |
-| POST /api/auth/signup | anyone | check code, create account (BCrypt hash) |
+| POST /api/auth/signup | anyone | check code, create account (PBKDF2 hash) |
 | POST /api/auth/login | anyone | check password, return token |
 | POST /api/auth/reset | anyone | check code, set new password |
 | GET /api/bootstrap | logged in | everything this person may see |
@@ -127,6 +127,6 @@ Key fields are real columns with foreign keys and indexes. Other details are sto
 
 **How the website uses it:** `src/services/api.js` sends requests with the token. `src/services/sync.js` downloads `/api/bootstrap` after login and every 5 seconds, and keeps a copy in the browser so pages stay fast. Each change (new post, grade, join...) is shown at once and sent to the matching API URL.
 
-**Security points to mention:** passwords hashed with BCrypt; OTP checked on the server (only its hash stored, 10-minute expiry, 5 tries); every request re-checks the token and loads the user from MySQL, so a suspended account stops working at once; roles and class membership checked on the server; students only see classmates' scores, not their answers; `PreparedStatement` everywhere.
+**Security points to mention:** passwords hashed with salted PBKDF2; OTP checked on the server (only its hash stored, 10-minute expiry, 5 tries); every request re-checks the token and loads the user from MySQL, so a suspended account stops working at once; roles and class membership checked on the server; students only see classmates' scores, not their answers; `PreparedStatement` everywhere.
 
 **Known limits:** updates arrive by polling every 5 s (WebSockets would be instant); file attachments are stored inside posts (cloud file storage would be better for big files); the old browser-only accounts are not migrated.
