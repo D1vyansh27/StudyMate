@@ -3,5 +3,6 @@ target/
 *.iml
 .env
 
-# Your local MySQL password lives here, never on GitHub
-config/
+# Your local MySQL password lives here, never on GitHub.
+# The leading / means only backend/config/, not the Java package src/.../config/
+/config/
